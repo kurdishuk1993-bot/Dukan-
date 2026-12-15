@@ -1,0 +1,1311 @@
+<!DOCTYPE html>
+<html lang="ckb" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>حساباتی دوکان - مانگی ١٢</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Vazirmatn Font for Kurdish Sorani -->
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Vazirmatn', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Vazirmatn', sans-serif;
+            background-color: #f1f5f9;
+        }
+        .excel-table th, .excel-table td {
+            border: 1px solid #cbd5e1;
+        }
+        .dark .excel-table th, .dark .excel-table td {
+            border: 1px solid #334155;
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            height: 6px;
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #e2e8f0;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #94a3b8;
+            border-radius: 9999px;
+        }
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            body {
+                background: #ffffff !important;
+                color: #000000 !important;
+            }
+            .tab-content {
+                display: block !important;
+                page-break-after: always;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 min-h-screen antialiased">
+
+    <!-- Toast Notification Banner (No alert() used) -->
+    <div id="toastBanner" class="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 z-50 hidden no-print">
+        <div class="bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl border border-slate-700 flex items-center justify-between gap-3 text-xs sm:text-sm font-bold">
+            <div class="flex items-center gap-2">
+                <i class="fa-solid fa-circle-check text-emerald-400"></i>
+                <span id="toastMessage">داتاکان نوێکرانەوە</span>
+            </div>
+            <button type="button" onclick="hideToast()" class="text-slate-400 hover:text-white p-1">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Top Dark Navy/Indigo Header + Prominent KPI Cards Section -->
+    <section id="topHeroSection" class="bg-gradient-to-b from-[#0d1c3d] via-[#112250] to-[#183068] text-white shadow-lg border-b border-blue-950">
+        <div class="max-w-5xl mx-auto px-3 sm:px-6 pt-3 pb-4 space-y-3">
+
+            <!-- Top Action Bar: Action Buttons on Left, Title on Right -->
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div class="flex items-center gap-2 no-print">
+                    <button type="button" onclick="resetData()" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 active:scale-[0.99] border border-white/15 text-xs font-extrabold text-white transition flex items-center gap-1.5" title="گەڕانەوە بۆ داتای ئەسڵی ئێکسڵ">
+                        <i class="fa-solid fa-rotate-left text-[11px] text-amber-300"></i>
+                        <span>گەڕانەوە بۆ داتای ئەسڵی ئێکسڵ</span>
+                    </button>
+
+                    <button type="button" onclick="exportToCSV()" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 active:scale-[0.99] border border-white/15 text-xs font-extrabold text-white transition flex items-center gap-1.5" title="هەناردەکردنی داتاکان بۆ CSV">
+                        <i class="fa-solid fa-file-csv text-emerald-300"></i>
+                        <span>ئیکسڵ CSV</span>
+                    </button>
+
+                    <button type="button" id="themeToggle" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs text-white transition" title="گۆڕینی ڕوکار">
+                        <i class="fa-solid fa-moon dark:hidden"></i>
+                        <i class="fa-solid fa-sun hidden dark:block text-amber-300"></i>
+                    </button>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <h1 class="text-base sm:text-xl font-black tracking-tight text-white">حساباتی دوکان - مانگی ١٢</h1>
+                </div>
+            </div>
+
+            <!-- Screenshot Day Selector & Prominent KPI Cards Box -->
+            <div class="bg-[#182c58]/95 border border-blue-400/20 rounded-2xl p-3 sm:p-4 shadow-inner space-y-3">
+                <!-- Day Selector Row -->
+                <div class="flex items-center justify-between gap-2 flex-wrap no-print">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <select id="screenshotDaySelect" onchange="changeSelectedDay(this.value)" class="bg-white text-slate-900 font-extrabold text-xs sm:text-sm px-3 py-1.5 rounded-xl border border-slate-300 shadow-sm focus:outline-none focus:ring-2 focus:ring-amber-400 cursor-pointer">
+                            <!-- Populated 01-Dec to 31-Dec -->
+                        </select>
+                        <span id="selectedDayNotePill" class="text-[11px] font-bold bg-blue-950/80 text-blue-100 px-2.5 py-1 rounded-lg border border-blue-400/20">
+                            بۆ فەرە هیچی لامان نەماوە
+                        </span>
+                    </div>
+
+                    <label for="screenshotDaySelect" class="text-xs sm:text-sm font-extrabold text-slate-100">
+                        هەڵبژاردنی ڕۆژ بۆ سکرینشۆت:
+                    </label>
+                </div>
+
+                <!-- Row 1: Two Side-by-Side Today's Cash & Today's Card Cards (RTL: Right = Cash, Left = Card) -->
+                <div class="grid grid-cols-2 gap-2.5 sm:gap-3">
+                    <!-- Right Card: Today's Cash -->
+                    <div class="rounded-2xl bg-gradient-to-b from-[#0e7469] via-[#0d6259] to-[#08453f] border border-emerald-300/40 p-3 sm:p-4 text-center shadow-lg flex flex-col justify-center">
+                        <div id="kpiTodayCashTitle" class="text-xs sm:text-sm font-black text-emerald-100 leading-tight">
+                            کاشی ئەمڕۆ (07-Dec)
+                        </div>
+                        <div id="kpiTodayCashValue" class="text-2xl sm:text-4xl font-black text-white mt-1.5 tracking-tight">
+                            370
+                        </div>
+                    </div>
+
+                    <!-- Left Card: Today's Card -->
+                    <div class="rounded-2xl bg-gradient-to-b from-[#4338ca] via-[#3730a3] to-[#28217a] border border-indigo-300/40 p-3 sm:p-4 text-center shadow-lg flex flex-col justify-center">
+                        <div id="kpiTodayCardTitle" class="text-xs sm:text-sm font-black text-indigo-100 leading-tight">
+                            کارتی ئەمڕۆ (07-Dec)
+                        </div>
+                        <div id="kpiTodayCardValue" class="text-2xl sm:text-4xl font-black text-white mt-1.5 tracking-tight">
+                            0
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Row 2: Clean Combined Today's Cash + Card Card Directly Below -->
+                <div class="rounded-2xl bg-gradient-to-r from-[#1e3a8a] via-[#1d4ed8] to-[#1e3a8a] border border-blue-300/40 p-3 sm:p-4 shadow-md flex items-center justify-between gap-2">
+                    <div id="kpiCombinedTodayTitle" class="text-xs sm:text-sm font-black text-blue-100">
+                        کۆی فرۆشی ئەمڕۆ (کاش + کارت)
+                    </div>
+                    <div id="kpiCombinedTodayValue" class="text-2xl sm:text-4xl font-black text-amber-300 tracking-tight">
+                        370
+                    </div>
+                </div>
+
+                <!-- Row 3: Clean Remaining Cash Card -->
+                <div class="rounded-2xl bg-gradient-to-b from-[#166534] to-[#104c27] border border-emerald-400/35 p-3 sm:p-4 text-center shadow-md flex flex-col justify-center">
+                    <div class="text-xs sm:text-sm font-extrabold text-emerald-100 leading-tight">
+                        کۆی پارەی کاش ماوە
+                    </div>
+                    <div id="kpiRemainingCashValue" class="text-2xl sm:text-4xl font-black text-white mt-1 tracking-tight">
+                        8,610
+                    </div>
+                </div>
+
+                <!-- Row 4: Clean Today's Deduction Card -->
+                <div class="rounded-2xl bg-gradient-to-b from-[#6b2748] to-[#521c37] border border-rose-300/30 p-3 sm:p-4 text-center shadow-md flex flex-col justify-center">
+                    <div id="kpiTodayDedTitle" class="text-xs sm:text-sm font-extrabold text-rose-100 leading-tight">
+                        لێبڕینی ئەمڕۆ (07-Dec)
+                    </div>
+                    <div id="kpiTodayDedValue" class="text-2xl sm:text-4xl font-black text-white mt-1 tracking-tight">
+                        1,370
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Horizontal Navigation Tabs -->
+    <nav class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-30 shadow-sm no-print">
+        <div class="max-w-6xl mx-auto px-2 sm:px-6 flex overflow-x-auto custom-scrollbar">
+            <button type="button" data-tab="tab-daily" class="tab-btn active flex-1 min-w-[115px] py-3 px-2 text-xs sm:text-sm font-black text-center border-b-[3px] border-[#183878] dark:border-blue-400 text-[#183878] dark:text-blue-400 whitespace-nowrap transition">
+                حساباتی ڕۆژانە
+            </button>
+            <button type="button" data-tab="tab-sales" class="tab-btn flex-1 min-w-[115px] py-3 px-2 text-xs sm:text-sm font-bold text-center border-b-[3px] border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white whitespace-nowrap transition">
+                فرۆشی ڕۆژانە
+            </button>
+            <button type="button" data-tab="tab-inventory" class="tab-btn flex-1 min-w-[115px] py-3 px-2 text-xs sm:text-sm font-bold text-center border-b-[3px] border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white whitespace-nowrap transition">
+                جەردی جگەرە
+            </button>
+            <button type="button" data-tab="tab-summary" class="tab-btn flex-1 min-w-[115px] py-3 px-2 text-xs sm:text-sm font-bold text-center border-b-[3px] border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white whitespace-nowrap transition">
+                پوختە و خەرجی
+            </button>
+        </div>
+    </nav>
+
+    <!-- Main Container -->
+    <main class="max-w-6xl mx-auto px-3 sm:px-6 py-4 space-y-4">
+
+        <!-- TAB 1: حساباتی ڕۆژانە (Daily Cashflow Ledger across all 31 days) -->
+        <section id="tab-daily" class="tab-content space-y-4">
+
+            <!-- Initial Cash Input Bar -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 px-4 py-3.5 shadow-sm flex items-center justify-between gap-3">
+                <input type="number" id="inputInitialCash" step="any" onchange="updateInitialCash(this.value)" class="w-28 sm:w-36 text-center font-extrabold text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 focus:border-[#183878] rounded-xl px-2.5 py-1.5 text-slate-900 dark:text-white outline-none" value="5760">
+                <label for="inputInitialCash" class="text-xs sm:text-sm font-extrabold text-slate-800 dark:text-slate-200">
+                    باڵانسی کاشی پێشوو (سەرەتای مانگ):
+                </label>
+            </div>
+
+            <!-- Two Toggle Buttons Side-by-Side (Defaulting to All 31 Days with option for Recorded Days) -->
+            <div class="grid grid-cols-2 gap-3 no-print">
+                <button type="button" id="btnAll31Days" onclick="setDayFilterMode('all31')" class="py-3 px-4 rounded-xl bg-[#183878] hover:bg-[#122b5e] text-white border border-[#183878] font-extrabold text-xs sm:text-sm shadow-md transition">
+                    هەموو ٣١ ڕۆژەکە
+                </button>
+                <button type="button" id="btnRecordedDays" onclick="setDayFilterMode('recorded')" class="py-3 px-4 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-800 font-extrabold text-xs sm:text-sm shadow-sm transition">
+                    تەنها ڕۆژە تۆمارکراوەکان
+                </button>
+            </div>
+
+            <!-- Daily Cashflow Table Card -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+                <div class="px-4 py-3 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between flex-wrap gap-2">
+                    <span id="visibleDaysCountLabel" class="text-xs font-extrabold text-slate-700 dark:text-slate-200">پیشاندانی هەموو ٣١ ڕۆژەکە (01-Dec تا 31-Dec)</span>
+                    <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">باڵانسی بەردەوام: پێشوو + کاش - (لێبڕینی ١+٢+٣) + زیادکردن</span>
+                </div>
+
+                <!-- Selected Day Quick 3-Person Deduction Strip -->
+                <div id="selectedDayThreeDedPanel" class="px-4 py-3 bg-rose-50/70 dark:bg-rose-950/25 border-b border-rose-200/80 dark:border-rose-900/50 flex flex-col gap-2.5 text-xs">
+                    <div class="flex items-center justify-between flex-wrap gap-2">
+                        <div class="font-extrabold text-rose-900 dark:text-rose-200 flex items-center gap-1.5">
+                            <i class="fa-solid fa-users text-rose-600 dark:text-rose-400"></i>
+                            <span id="quickDedDayLabel">لێبڕینەکانی ڕۆژی دیاریکراو (07-Dec) بۆ ٣ کەس:</span>
+                        </div>
+                        <span id="quickDedDayTotalBadge" class="font-black bg-rose-100 dark:bg-rose-900/60 text-rose-900 dark:text-rose-100 px-2.5 py-0.5 rounded-lg border border-rose-300/70 dark:border-rose-700/60">
+                            کۆی لێبڕینی ڕۆژ: 1,370
+                        </span>
+                    </div>
+                    <div id="quickDedInputsContainer" class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <!-- Populated dynamically for selectedDay -->
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto custom-scrollbar">
+                    <table class="excel-table w-full text-right text-xs min-w-[1440px] border-collapse">
+                        <thead>
+                            <tr class="bg-slate-200/80 dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-black">
+                                <th class="p-2.5 w-28">بەروار</th>
+                                <th class="p-2.5 text-center w-32 text-emerald-800 dark:text-emerald-300">کۆی پارەی ئەمڕۆ (کاش)</th>
+                                <th class="p-2.5 text-center w-28 text-indigo-800 dark:text-indigo-300">فرۆشی کارت</th>
+                                <th class="p-2.5 text-center w-24 text-rose-700 dark:text-rose-400">لێبڕینی ١</th>
+                                <th class="p-2.5 text-center w-32 text-rose-900 dark:text-rose-200 bg-rose-50/60 dark:bg-rose-950/20">ناوی کەس ١</th>
+                                <th class="p-2.5 text-center w-24 text-rose-700 dark:text-rose-400">لێبڕینی ٢</th>
+                                <th class="p-2.5 text-center w-32 text-rose-900 dark:text-rose-200 bg-rose-50/60 dark:bg-rose-950/20">ناوی کەس ٢</th>
+                                <th class="p-2.5 text-center w-24 text-rose-700 dark:text-rose-400">لێبڕینی ٣</th>
+                                <th class="p-2.5 text-center w-32 text-rose-900 dark:text-rose-200 bg-rose-50/60 dark:bg-rose-950/20">ناوی کەس ٣</th>
+                                <th class="p-2.5 text-center w-28 bg-rose-100/70 dark:bg-rose-950/40 text-rose-900 dark:text-rose-200">کۆی لێبڕینی ڕۆژ</th>
+                                <th class="p-2.5 text-center w-28 text-emerald-700 dark:text-emerald-400">زیادکردن</th>
+                                <th class="p-2.5 text-center w-40 bg-emerald-100/80 dark:bg-emerald-950/50 text-emerald-950 dark:text-emerald-200">کۆی پارەی گشتی ماوە (کاش)</th>
+                                <th class="p-2.5 min-w-[190px]">تێبینی</th>
+                            </tr>
+                        </thead>
+                        <tbody id="cashflowTbody" class="divide-y divide-slate-200 dark:divide-slate-800">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                        <tfoot>
+                            <tr class="bg-slate-900 text-white font-black text-xs sm:text-sm">
+                                <td class="p-2.5">گشتی</td>
+                                <td id="cf-tot-cash" class="p-2.5 text-center text-emerald-400">13,520</td>
+                                <td id="cf-tot-card" class="p-2.5 text-center text-indigo-300">8,157</td>
+                                <td id="cf-tot-ded1" class="p-2.5 text-center text-rose-300">10,670</td>
+                                <td class="p-2.5 text-center text-slate-400">-</td>
+                                <td id="cf-tot-ded2" class="p-2.5 text-center text-rose-300">0</td>
+                                <td class="p-2.5 text-center text-slate-400">-</td>
+                                <td id="cf-tot-ded3" class="p-2.5 text-center text-rose-300">0</td>
+                                <td class="p-2.5 text-center text-slate-400">-</td>
+                                <td id="cf-tot-deduct" class="p-2.5 text-center text-rose-400 bg-rose-950/70">10,670</td>
+                                <td id="cf-tot-add" class="p-2.5 text-center text-emerald-300">0</td>
+                                <td id="cf-tot-cum" class="p-2.5 text-center text-emerald-300 bg-emerald-950">8,610</td>
+                                <td class="p-2.5 text-xs text-slate-300 font-semibold">کۆی ماوەی کۆتایی مانگ (31-Dec: 8,610)</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: فرۆشی ڕۆژانە (Daily Sales Grid 01-Dec to 31-Dec with Cash, Card & Combined) -->
+        <section id="tab-sales" class="tab-content hidden space-y-4">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+                <div class="p-4 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between flex-wrap gap-2">
+                    <div>
+                        <h2 class="text-sm sm:text-base font-black text-slate-800 dark:text-white">
+                            فرۆشی ڕۆژانە (کاش و کارت) - 01-Dec تا 31-Dec
+                        </h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">بە هەمان داتاکانی فایلی Excel (کۆی کاش: 13,520 | کۆی کارت: 8,157 | کۆی گشتی: 21,677)</p>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto custom-scrollbar p-3 sm:p-4">
+                    <table class="excel-table w-full text-right text-xs min-w-[1480px] border-collapse">
+                        <thead>
+                            <tr id="salesHeaderRow" class="bg-slate-200 dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-extrabold text-center">
+                                <th class="p-2.5 w-32 text-right">جۆری فرۆش</th>
+                                <!-- 01-Dec to 31-Dec inserted here -->
+                                <th class="p-2.5 w-32 bg-[#183878] text-white font-black">کۆی مانگ</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Cash Row -->
+                            <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                                <td class="p-2.5 font-extrabold text-emerald-700 dark:text-emerald-400 bg-emerald-50/50 dark:bg-emerald-950/20 whitespace-nowrap">
+                                    کاش
+                                </td>
+                                <td colspan="31" class="p-0">
+                                    <div id="cashCellsRow" class="flex divide-x divide-x-reverse divide-slate-300 dark:divide-slate-700"></div>
+                                </td>
+                                <td id="sales-tot-cash-row" class="p-2.5 text-center font-black text-emerald-700 dark:text-emerald-400 text-sm bg-slate-100 dark:bg-slate-800">13,520</td>
+                            </tr>
+
+                            <!-- Card Row -->
+                            <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                                <td class="p-2.5 font-extrabold text-indigo-700 dark:text-indigo-400 bg-indigo-50/50 dark:bg-indigo-950/20 whitespace-nowrap">
+                                    کارت
+                                </td>
+                                <td colspan="31" class="p-0">
+                                    <div id="cardCellsRow" class="flex divide-x divide-x-reverse divide-slate-300 dark:divide-slate-700"></div>
+                                </td>
+                                <td id="sales-tot-card-row" class="p-2.5 text-center font-black text-indigo-700 dark:text-indigo-400 text-sm bg-slate-100 dark:bg-slate-800">8,157</td>
+                            </tr>
+
+                            <!-- Combined Cash + Card Row -->
+                            <tr class="bg-amber-100/70 dark:bg-amber-950/40 font-black">
+                                <td class="p-2.5 font-black text-amber-950 dark:text-amber-200 whitespace-nowrap">
+                                    کاش و کارت
+                                </td>
+                                <td colspan="31" class="p-0">
+                                    <div id="combinedCellsRow" class="flex divide-x divide-x-reverse divide-slate-300 dark:divide-slate-700 text-center font-extrabold"></div>
+                                </td>
+                                <td id="sales-tot-combined-row" class="p-2.5 text-center font-black text-slate-950 dark:text-white text-base bg-amber-300 dark:bg-amber-700">21,677</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 3: جەردی جگەرە (50 Cigarette Inventory Rows) -->
+        <section id="tab-inventory" class="tab-content hidden space-y-4">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+                <div class="p-4 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between flex-wrap gap-2">
+                    <div>
+                        <h2 class="text-sm sm:text-base font-black text-slate-800 dark:text-white flex items-center gap-2">
+                            <i class="fa-solid fa-boxes-stacked text-emerald-600"></i>
+                            <span>جەردی جگەرە (٥٠ ڕیز - بە دانە)</span>
+                        </h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">١٩ کاڵای تۆمارکراو لە فایلەکە + ٣١ ڕیز بۆ زیادکردنی کاڵای نوێ</p>
+                    </div>
+                    <span class="text-xs font-extrabold bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 px-3 py-1 rounded-full">
+                        قازانجی جگەرە: <span id="invHeaderProfit">44,381.5</span>
+                    </span>
+                </div>
+
+                <div class="overflow-x-auto custom-scrollbar">
+                    <table class="excel-table w-full text-right text-xs min-w-[1200px] border-collapse">
+                        <thead>
+                            <tr class="bg-slate-200 dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-extrabold">
+                                <th class="p-2 w-10 text-center">ژ</th>
+                                <th class="p-2 min-w-[160px]">ناوی کاڵا (جگەرە)</th>
+                                <th class="p-2 text-center w-28">هێنراو ١</th>
+                                <th class="p-2 text-center w-28">هێنراو ٢</th>
+                                <th class="p-2 text-center w-28 bg-emerald-100/70 dark:bg-emerald-950/40 font-black">کۆی هێنراو</th>
+                                <th class="p-2 text-center w-28 bg-amber-50 dark:bg-amber-950/30">ماوە سەری مانگ</th>
+                                <th class="p-2 text-center w-28 bg-emerald-50 dark:bg-emerald-950/30 font-black">فرۆشراو</th>
+                                <th class="p-2 text-center w-28">نرخی کڕین (١)</th>
+                                <th class="p-2 text-center w-28">نرخی فرۆشتن (١)</th>
+                                <th class="p-2 text-center w-32 font-bold">کۆی تێچوو</th>
+                                <th class="p-2 text-center w-32 text-blue-800 dark:text-blue-300 font-bold">کۆی داهات</th>
+                                <th class="p-2 text-center w-32 bg-emerald-200/70 dark:bg-emerald-900/40 font-black">قازانجی سافی</th>
+                            </tr>
+                        </thead>
+                        <tbody id="inventoryTbody" class="divide-y divide-slate-200 dark:divide-slate-800">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                        <tfoot>
+                            <tr class="bg-slate-900 text-white font-black text-xs">
+                                <td colspan="2" class="p-2.5 text-center">کۆی گشتی:</td>
+                                <td id="tot-q1" class="p-2.5 text-center">0</td>
+                                <td id="tot-q2" class="p-2.5 text-center">0</td>
+                                <td id="tot-qtot" class="p-2.5 text-center text-amber-300">0</td>
+                                <td id="tot-rem" class="p-2.5 text-center">0</td>
+                                <td id="tot-sold" class="p-2.5 text-center text-amber-300">0</td>
+                                <td colspan="2" class="p-2.5 text-center text-slate-400">-</td>
+                                <td id="tot-cost" class="p-2.5 text-center text-rose-300">13,632</td>
+                                <td id="tot-rev" class="p-2.5 text-center text-sky-300">58,013.5</td>
+                                <td id="tot-profit" class="p-2.5 text-center text-emerald-400 bg-slate-950 text-sm">44,381.5</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 4: پوختە و خەرجی (Fixed Deductions & 12-Row Monthly Summary Audit) -->
+        <section id="tab-summary" class="tab-content hidden space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+                <!-- Fixed Deductions Table -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+                    <div class="p-4 bg-rose-50/80 dark:bg-rose-950/30 border-b border-rose-200 dark:border-rose-900/50 flex items-center justify-between">
+                        <h2 class="text-sm sm:text-base font-black text-rose-900 dark:text-rose-300">
+                            خشتەی لێبڕینی جێگیر و خەرجییەکان
+                        </h2>
+                        <span class="text-xs font-extrabold text-rose-700 dark:text-rose-400">Fixed Deductions</span>
+                    </div>
+
+                    <div class="p-4">
+                        <table class="excel-table w-full text-right text-xs border-collapse">
+                            <thead>
+                                <tr class="bg-slate-100 dark:bg-slate-800 font-extrabold text-slate-800 dark:text-slate-200">
+                                    <th class="p-2.5 w-12 text-center">ژ</th>
+                                    <th class="p-2.5">جۆری لێبڕین / خەرجی</th>
+                                    <th class="p-2.5 text-center w-36 text-rose-700 dark:text-rose-400">بڕی پارە</th>
+                                </tr>
+                            </thead>
+                            <tbody id="expensesTbody" class="divide-y divide-slate-200 dark:divide-slate-800">
+                                <!-- Populated dynamically -->
+                            </tbody>
+                            <tfoot>
+                                <tr class="bg-rose-900 text-white font-black">
+                                    <td colspan="2" class="p-2.5 text-center">کۆی لێبڕینی جێگیر:</td>
+                                    <td id="tot-fixed-exp" class="p-2.5 text-center text-sm text-rose-200">3,720</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 12-Row Monthly Summary Audit -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+                    <div class="p-4 bg-emerald-50/80 dark:bg-emerald-950/30 border-b border-emerald-200 dark:border-emerald-900/50 flex items-center justify-between">
+                        <h2 class="text-sm sm:text-base font-black text-emerald-950 dark:text-emerald-200">
+                            پوختەی حساباتی کۆتایی مانگی ١٢
+                        </h2>
+                        <span class="text-xs font-extrabold bg-emerald-200/70 dark:bg-emerald-900 text-emerald-900 dark:text-emerald-200 px-2.5 py-0.5 rounded-full">
+                            حساباتی کاش
+                        </span>
+                    </div>
+
+                    <div class="divide-y divide-slate-200 dark:divide-slate-800 text-xs sm:text-sm font-bold">
+                        <div class="p-3 flex justify-between items-center">
+                            <span>١. پارەی کاشی پێشوو (باڵانسی سەرەتا)</span>
+                            <span id="sum-init-cash" class="font-black text-slate-900 dark:text-white">5,760</span>
+                        </div>
+                        <div class="p-3 flex justify-between items-center">
+                            <span>٢. کۆی فرۆشی کاش لە مانگی ١٢</span>
+                            <span id="sum-cash-sales" class="font-black text-emerald-600 dark:text-emerald-400">13,520</span>
+                        </div>
+                        <div class="p-3 flex justify-between items-center">
+                            <span>٣. کۆی فرۆشی کارت لە مانگی ١٢</span>
+                            <span id="sum-card-sales" class="font-black text-indigo-600 dark:text-indigo-400">8,157</span>
+                        </div>
+                        <div class="p-3 flex justify-between items-center bg-emerald-50/60 dark:bg-emerald-950/20">
+                            <span class="font-black text-emerald-950 dark:text-emerald-200">٤. کۆی گشتی پارەی فرۆشراوی مانگ (کاش + کارت)</span>
+                            <span id="sum-combined-sales" class="font-black text-emerald-700 dark:text-emerald-400">21,677</span>
+                        </div>
+                        <div class="p-3 flex justify-between items-center">
+                            <span>٥. کۆی پارەی فرۆشراوی جگەرە (نرخی دوکان)</span>
+                            <span id="sum-cig-sales" class="font-black">58,013.5</span>
+                        </div>
+                        <div class="p-3 flex justify-between items-center">
+                            <span>٦. کۆی نرخی ئەسڵی جگەرەی فرۆشراو (تێچوو)</span>
+                            <span id="sum-cig-cost" class="font-black text-rose-600 dark:text-rose-400">13,632</span>
+                        </div>
+                        <div class="p-3 flex justify-between items-center bg-emerald-100/60 dark:bg-emerald-900/20">
+                            <span class="font-black text-emerald-950 dark:text-emerald-200">٧. قازانجی سافی جگەرە</span>
+                            <span id="sum-cig-profit" class="font-black text-emerald-700 dark:text-emerald-400">44,381.5</span>
+                        </div>
+                        <div class="p-3 flex justify-between items-center">
+                            <span>٨. کۆی پارەی فرۆشی کاڵاکانی تر (کۆی فرۆش - جگەرە)</span>
+                            <span id="sum-other-sales" class="font-black">-36,336.5</span>
+                        </div>
+                        <div class="p-3 flex justify-between items-center">
+                            <span>٩. زیادکردنی دەرەکی بۆ قاسە</span>
+                            <span id="sum-additions" class="font-black text-emerald-600 dark:text-emerald-400">0</span>
+                        </div>
+                        <div class="p-3 flex justify-between items-center text-rose-700 dark:text-rose-400">
+                            <span>١٠. کۆی لێبڕینی جێگیر و خەرجییەکانی مانگ</span>
+                            <span id="sum-fixed-deductions" class="font-black">3,720</span>
+                        </div>
+                        <div class="p-3 flex justify-between items-center text-rose-700 dark:text-rose-400">
+                            <span>١١. کۆی لێبڕینی ڕۆژانە (ستوونی لێبڕین)</span>
+                            <span id="sum-daily-deductions" class="font-black">10,670</span>
+                        </div>
+                        <div class="p-4 bg-slate-900 text-white flex justify-between items-center gap-2">
+                            <div>
+                                <div class="font-black text-sm text-amber-300">١٢. کۆی پارەی گشتی ماوە (تەنها کاش، دوای لێبڕینەکان)</div>
+                                <div id="sum-after-fixed-note" class="text-[11px] text-emerald-300 font-bold mt-0.5">دوای لێبڕینی جێگیر (3,720): 4,890</div>
+                            </div>
+                            <span id="sum-net-cash" class="font-black text-xl text-emerald-400">8,610</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        /**
+         * Exact initial data extracted from hisabati_mangi_12_v7.xlsx (Sheet: حساباتی مانگی ١٢).
+         */
+        const EXACT_INITIAL_DATA = {
+            initialCash: 5760,
+            selectedDay: "07-Dec",
+            dayFilterMode: "all31", // 'all31' | 'recorded'
+            cigarettes: [
+                { id: 1, name: "مالیبۆڕۆی گۆڵد", q1: 9.6, q2: 35, rem: 0, cost: 60, sell: 85 },
+                { id: 2, name: "L.m", q1: 13.6, q2: 30, rem: 0, cost: 0, sell: 0 },
+                { id: 3, name: "دانهیل", q1: 182.6, q2: 0, rem: 0, cost: 60, sell: 80 },
+                { id: 4, name: "مالیبۆڕۆی تەچ", q1: 0, q2: 0, rem: 0, cost: 0, sell: 70 },
+                { id: 5, name: "پەرلەمان", q1: 23.1, q2: 30, rem: 0, cost: 0, sell: 70 },
+                { id: 6, name: "پلاتینۆم نۆرمال", q1: 0, q2: 0, rem: 0, cost: 0, sell: 60 },
+                { id: 7, name: "پلاتینۆم سلیم", q1: 100, q2: 1, rem: 0, cost: 0, sell: 55 },
+                { id: 8, name: "ئەمبەلیفی ئەسلی", q1: 15.5, q2: 20, rem: 0, cost: 0, sell: 200 },
+                { id: 9, name: "گۆڵدن ڤیرجینیا", q1: 29.2, q2: 0, rem: 0, cost: 0, sell: 200 },
+                { id: 10, name: "مالیبۆڕۆی عادی", q1: 12.4, q2: 70, rem: 0, cost: 0, sell: 45 },
+                { id: 11, name: "بینسن گۆڵد", q1: 12.8, q2: 30, rem: 0, cost: 0, sell: 45 },
+                { id: 12, name: "لامبە", q1: 6.3, q2: 0, rem: 0, cost: 0, sell: 50 },
+                { id: 13, name: "ریچمەن", q1: 7.8, q2: 20, rem: 0, cost: 0, sell: 45 },
+                { id: 14, name: "مانچستەر", q1: 11.8, q2: 15, rem: 0, cost: 0, sell: 45 },
+                { id: 15, name: "رۆزمەن", q1: 0, q2: 0, rem: 0, cost: 0, sell: 45 },
+                { id: 16, name: "ئیسی", q1: 18.2, q2: 15, rem: 0, cost: 0, sell: 55 },
+                { id: 17, name: "ئەمبەلیفی عادی", q1: 22, q2: 0, rem: 0, cost: 0, sell: 70 },
+                { id: 18, name: "super king", q1: 6.8, q2: 10, rem: 0, cost: 0, sell: 50 },
+                { id: 19, name: "top gun", q1: 87.1, q2: 0, rem: 0, cost: 0, sell: 55 }
+            ],
+            dailySales: [
+                { day: "01-Dec", cash: 2220, card: 1415 },
+                { day: "02-Dec", cash: 1400, card: 1222 },
+                { day: "03-Dec", cash: 2010, card: 1282 },
+                { day: "04-Dec", cash: 2280, card: 1359 },
+                { day: "05-Dec", cash: 3220, card: 1579 },
+                { day: "06-Dec", cash: 2020, card: 1300 },
+                { day: "07-Dec", cash: 370, card: 0 }
+            ],
+            cashflow: [
+                { day: "01-Dec", ded1: 0, rec1: "", ded2: 0, rec2: "", ded3: 0, rec3: "", addition: 0, notes: "" },
+                { day: "02-Dec", ded1: 9300, rec1: "هێژا", ded2: 0, rec2: "", ded3: 0, rec3: "", addition: 0, notes: "هێژا بردیەوە بۆ مال" },
+                { day: "03-Dec", ded1: 0, rec1: "", ded2: 0, rec2: "", ded3: 0, rec3: "", addition: 0, notes: "" },
+                { day: "04-Dec", ded1: 0, rec1: "", ded2: 0, rec2: "", ded3: 0, rec3: "", addition: 0, notes: "" },
+                { day: "05-Dec", ded1: 0, rec1: "", ded2: 0, rec2: "", ded3: 0, rec3: "", addition: 0, notes: "" },
+                { day: "06-Dec", ded1: 0, rec1: "", ded2: 0, rec2: "", ded3: 0, rec3: "", addition: 0, notes: "" },
+                { day: "07-Dec", ded1: 1370, rec1: "فەرە", ded2: 0, rec2: "", ded3: 0, rec3: "", addition: 0, notes: "بۆ فەرە هیچی لامان نەماوە" }
+            ],
+            fixedExpenses: [
+                { id: 1, type: "مووچەی کارمەند", amount: 0 },
+                { id: 2, type: "کرێی دوکان", amount: 3200 },
+                { id: 3, type: "کارەبا", amount: 500 },
+                { id: 4, type: "ئینتەرنێت", amount: 20 },
+                { id: 5, type: "لێبڕینەکانی تر (زیادە)", amount: 0 }
+            ]
+        };
+
+        const STORAGE_KEY = "hisabati_mangi_12_v7_complete_state";
+        const LEGACY_STORAGE_KEYS = [
+            "hisabati_mangi_12_v7_3ded_state",
+            "hisabati_mangi_12_v7_state"
+        ];
+        let state = null;
+
+        /**
+         * Displays a non-blocking notification toast.
+         */
+        function showToast(msg) {
+            const banner = document.getElementById("toastBanner");
+            const text = document.getElementById("toastMessage");
+            if (!banner || !text) return;
+            text.innerText = msg;
+            banner.classList.remove("hidden");
+            clearTimeout(window.__toastTimer);
+            window.__toastTimer = setTimeout(() => {
+                banner.classList.add("hidden");
+            }, 2600);
+        }
+
+        function hideToast() {
+            const banner = document.getElementById("toastBanner");
+            if (banner) banner.classList.add("hidden");
+        }
+
+        /**
+         * Normalizes a cashflow day entry to include ded1/rec1, ded2/rec2, ded3/rec3
+         * while safely migrating older saved schemas.
+         */
+        function normalizeCashflowEntry(entry, dayStr) {
+            const safeEntry = entry || {};
+            const legacyDed = parseFloat(safeEntry.deduction) || 0;
+            const hasExplicitSlots = ("ded1" in safeEntry || "ded2" in safeEntry || "ded3" in safeEntry);
+            const ded1 = hasExplicitSlots ? (parseFloat(safeEntry.ded1) || 0) : legacyDed;
+            const ded2 = hasExplicitSlots ? (parseFloat(safeEntry.ded2) || 0) : 0;
+            const ded3 = hasExplicitSlots ? (parseFloat(safeEntry.ded3) || 0) : 0;
+
+            let rec1 = typeof safeEntry.rec1 === "string" ? safeEntry.rec1 : "";
+            const rec2 = typeof safeEntry.rec2 === "string" ? safeEntry.rec2 : "";
+            const rec3 = typeof safeEntry.rec3 === "string" ? safeEntry.rec3 : "";
+
+            if (!rec1 && ded1 > 0 && dayStr === "02-Dec") rec1 = "هێژا";
+            if (!rec1 && ded1 > 0 && dayStr === "07-Dec") rec1 = "فەرە";
+
+            return {
+                day: safeEntry.day || dayStr,
+                ded1,
+                rec1,
+                ded2,
+                rec2,
+                ded3,
+                rec3,
+                addition: parseFloat(safeEntry.addition) || 0,
+                notes: typeof safeEntry.notes === "string" ? safeEntry.notes : ""
+            };
+        }
+
+        /**
+         * Loads state from localStorage or seeds from EXACT_INITIAL_DATA,
+         * ensuring 50 cigarette rows and all 31 days (01-Dec to 31-Dec).
+         */
+        function loadState() {
+            let raw = null;
+            try {
+                raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) {
+                    for (const k of LEGACY_STORAGE_KEYS) {
+                        const oldRaw = localStorage.getItem(k);
+                        if (oldRaw) {
+                            raw = oldRaw;
+                            break;
+                        }
+                    }
+                }
+                state = raw ? JSON.parse(raw) : JSON.parse(JSON.stringify(EXACT_INITIAL_DATA));
+            } catch (e) {
+                state = JSON.parse(JSON.stringify(EXACT_INITIAL_DATA));
+            }
+
+            if (typeof state.initialCash !== "number" || isNaN(state.initialCash)) {
+                state.initialCash = parseFloat(state.initialCash) || 5760;
+            }
+            if (!state.selectedDay) state.selectedDay = "07-Dec";
+            if (!state.dayFilterMode) state.dayFilterMode = "all31";
+            if (!Array.isArray(state.cigarettes)) state.cigarettes = JSON.parse(JSON.stringify(EXACT_INITIAL_DATA.cigarettes));
+            if (!Array.isArray(state.dailySales)) state.dailySales = JSON.parse(JSON.stringify(EXACT_INITIAL_DATA.dailySales));
+            if (!Array.isArray(state.cashflow)) state.cashflow = JSON.parse(JSON.stringify(EXACT_INITIAL_DATA.cashflow));
+            if (!Array.isArray(state.fixedExpenses)) state.fixedExpenses = JSON.parse(JSON.stringify(EXACT_INITIAL_DATA.fixedExpenses));
+
+            state.cashflow = state.cashflow.map(item => normalizeCashflowEntry(item, item && item.day));
+
+            while (state.cigarettes.length < 50) {
+                state.cigarettes.push({
+                    id: state.cigarettes.length + 1,
+                    name: "",
+                    q1: 0,
+                    q2: 0,
+                    rem: 0,
+                    cost: 0,
+                    sell: 0
+                });
+            }
+
+            for (let d = 1; d <= 31; d++) {
+                const dayStr = (d < 10 ? "0" + d : "" + d) + "-Dec";
+                if (!state.dailySales.find(x => x.day === dayStr)) {
+                    state.dailySales.push({ day: dayStr, cash: 0, card: 0 });
+                }
+                if (!state.cashflow.find(x => x.day === dayStr)) {
+                    state.cashflow.push({ day: dayStr, ded1: 0, rec1: "", ded2: 0, rec2: "", ded3: 0, rec3: "", addition: 0, notes: "" });
+                }
+            }
+
+            state.dailySales.sort((a, b) => parseInt(a.day, 10) - parseInt(b.day, 10));
+            state.cashflow.sort((a, b) => parseInt(a.day, 10) - parseInt(b.day, 10));
+
+            const initInput = document.getElementById("inputInitialCash");
+            if (initInput) initInput.value = state.initialCash;
+            saveState();
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {
+                // Ignore storage write errors
+            }
+        }
+
+        function resetData() {
+            try {
+                localStorage.removeItem(STORAGE_KEY);
+                LEGACY_STORAGE_KEYS.forEach(k => localStorage.removeItem(k));
+            } catch (e) {
+                // Ignore storage errors
+            }
+            loadState();
+            populateDayDropdown();
+            renderAll();
+            showToast("داتاکان گەڕانەوە بۆ داتای ئەسڵی فایلەکە");
+        }
+
+        function initApp() {
+            loadState();
+            setupTabs();
+            setupTheme();
+            populateDayDropdown();
+            renderAll();
+        }
+
+        function renderAll() {
+            updateFilterButtonsUI();
+            renderDateHeaders();
+            renderDailySalesGrid();
+            renderCashflowLedger();
+            renderInventoryTable();
+            renderFixedExpenses();
+            recalculateAll();
+        }
+
+        function setupTabs() {
+            const buttons = document.querySelectorAll(".tab-btn");
+            const contents = document.querySelectorAll(".tab-content");
+
+            buttons.forEach(btn => {
+                btn.addEventListener("click", () => {
+                    buttons.forEach(b => {
+                        b.classList.remove("active", "text-[#183878]", "dark:text-blue-400", "border-[#183878]", "dark:border-blue-400", "font-black");
+                        b.classList.add("text-slate-600", "dark:text-slate-400", "font-bold", "border-transparent");
+                    });
+                    contents.forEach(c => c.classList.add("hidden"));
+
+                    btn.classList.add("active", "text-[#183878]", "dark:text-blue-400", "border-[#183878]", "dark:border-blue-400", "font-black");
+                    btn.classList.remove("text-slate-600", "dark:text-slate-400", "font-bold", "border-transparent");
+
+                    const targetId = btn.getAttribute("data-tab");
+                    const targetEl = document.getElementById(targetId);
+                    if (targetEl) targetEl.classList.remove("hidden");
+                });
+            });
+        }
+
+        function setupTheme() {
+            const btn = document.getElementById("themeToggle");
+            try {
+                if (localStorage.getItem("hisabati_theme") === "dark") {
+                    document.documentElement.classList.add("dark");
+                }
+            } catch (e) {}
+            btn.addEventListener("click", () => {
+                document.documentElement.classList.toggle("dark");
+                const isDark = document.documentElement.classList.contains("dark");
+                try {
+                    localStorage.setItem("hisabati_theme", isDark ? "dark" : "light");
+                } catch (e) {}
+            });
+        }
+
+        function populateDayDropdown() {
+            const select = document.getElementById("screenshotDaySelect");
+            select.innerHTML = "";
+            state.dailySales.forEach(item => {
+                const opt = document.createElement("option");
+                opt.value = item.day;
+                opt.textContent = item.day;
+                if (item.day === state.selectedDay) opt.selected = true;
+                select.appendChild(opt);
+            });
+        }
+
+        function changeSelectedDay(dayVal) {
+            state.selectedDay = dayVal;
+            saveState();
+            recalculateAll();
+            renderCashflowLedger();
+        }
+
+        function updateInitialCash(val) {
+            state.initialCash = parseFloat(val) || 0;
+            saveState();
+            renderCashflowLedger();
+            recalculateAll();
+        }
+
+        function setDayFilterMode(mode) {
+            state.dayFilterMode = mode;
+            saveState();
+            updateFilterButtonsUI();
+            renderCashflowLedger();
+        }
+
+        function updateFilterButtonsUI() {
+            const btnAll = document.getElementById("btnAll31Days");
+            const btnRecorded = document.getElementById("btnRecordedDays");
+            const label = document.getElementById("visibleDaysCountLabel");
+
+            if (state.dayFilterMode === "all31") {
+                btnAll.className = "py-3 px-4 rounded-xl bg-[#183878] hover:bg-[#122b5e] text-white border border-[#183878] font-extrabold text-xs sm:text-sm shadow-md transition";
+                btnRecorded.className = "py-3 px-4 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-800 font-extrabold text-xs sm:text-sm shadow-sm transition";
+                label.innerText = "پیشاندانی هەموو ٣١ ڕۆژەکە (01-Dec تا 31-Dec)";
+            } else {
+                btnRecorded.className = "py-3 px-4 rounded-xl bg-[#183878] hover:bg-[#122b5e] text-white border border-[#183878] font-extrabold text-xs sm:text-sm shadow-md transition";
+                btnAll.className = "py-3 px-4 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-800 font-extrabold text-xs sm:text-sm shadow-sm transition";
+                label.innerText = "پیشاندانی ڕۆژە تۆمارکراوەکان (01-Dec تا 07-Dec) - دەتوانیت هەموو ٣١ ڕۆژەکە پیشان بدەیت";
+            }
+        }
+
+        function renderDateHeaders() {
+            const tr = document.getElementById("salesHeaderRow");
+            if (!tr) return;
+            while (tr.children.length > 2) {
+                tr.removeChild(tr.children[1]);
+            }
+            const totalHeader = tr.lastElementChild;
+            state.dailySales.forEach(item => {
+                const th = document.createElement("th");
+                th.className = "p-2 min-w-[68px] text-center font-extrabold";
+                th.innerText = item.day;
+                tr.insertBefore(th, totalHeader);
+            });
+        }
+
+        function renderDailySalesGrid() {
+            const cashRow = document.getElementById("cashCellsRow");
+            const cardRow = document.getElementById("cardCellsRow");
+            const combRow = document.getElementById("combinedCellsRow");
+            if (!cashRow || !cardRow || !combRow) return;
+
+            cashRow.innerHTML = "";
+            cardRow.innerHTML = "";
+            combRow.innerHTML = "";
+
+            let totalCash = 0;
+            let totalCard = 0;
+
+            state.dailySales.forEach((item, idx) => {
+                const cVal = parseFloat(item.cash) || 0;
+                const kVal = parseFloat(item.card) || 0;
+                const combinedVal = cVal + kVal;
+                totalCash += cVal;
+                totalCard += kVal;
+
+                const cDiv = document.createElement("div");
+                cDiv.className = "min-w-[68px] flex-1 p-1 flex items-center justify-center";
+                cDiv.innerHTML = `<input type="number" step="any" class="w-full text-center bg-transparent border border-slate-200 dark:border-slate-700 focus:border-emerald-500 rounded px-1 py-0.5 text-xs font-extrabold text-emerald-700 dark:text-emerald-400 outline-none" value="${cVal || ""}" onchange="updateSales(${idx}, 'cash', this.value)">`;
+                cashRow.appendChild(cDiv);
+
+                const kDiv = document.createElement("div");
+                kDiv.className = "min-w-[68px] flex-1 p-1 flex items-center justify-center";
+                kDiv.innerHTML = `<input type="number" step="any" class="w-full text-center bg-transparent border border-slate-200 dark:border-slate-700 focus:border-indigo-500 rounded px-1 py-0.5 text-xs font-bold text-indigo-700 dark:text-indigo-400 outline-none" value="${kVal || ""}" onchange="updateSales(${idx}, 'card', this.value)">`;
+                cardRow.appendChild(kDiv);
+
+                const mDiv = document.createElement("div");
+                mDiv.className = "min-w-[68px] flex-1 p-1.5 flex items-center justify-center text-xs font-black text-slate-900 dark:text-amber-200";
+                mDiv.innerText = formatNum(combinedVal);
+                combRow.appendChild(mDiv);
+            });
+
+            document.getElementById("sales-tot-cash-row").innerText = formatNum(totalCash);
+            document.getElementById("sales-tot-card-row").innerText = formatNum(totalCard);
+            document.getElementById("sales-tot-combined-row").innerText = formatNum(totalCash + totalCard);
+        }
+
+        function updateSales(index, field, val) {
+            state.dailySales[index][field] = parseFloat(val) || 0;
+            saveState();
+            renderDailySalesGrid();
+            renderCashflowLedger();
+            recalculateAll();
+        }
+
+        /**
+         * Computes running cashflow across all 31 days:
+         * dailyDeduction = ded1 + ded2 + ded3
+         * runningCash = prevCash + cash + addition - dailyDeduction
+         */
+        function computeDailySeries() {
+            let runningCash = parseFloat(state.initialCash) || 0;
+            return state.dailySales.map((sale, idx) => {
+                const cash = parseFloat(sale.cash) || 0;
+                const card = parseFloat(sale.card) || 0;
+                const combined = cash + card;
+                const cf = normalizeCashflowEntry(state.cashflow[idx], sale.day);
+                state.cashflow[idx] = cf;
+
+                const ded1 = cf.ded1;
+                const rec1 = cf.rec1;
+                const ded2 = cf.ded2;
+                const rec2 = cf.rec2;
+                const ded3 = cf.ded3;
+                const rec3 = cf.rec3;
+                const deduction = ded1 + ded2 + ded3;
+                const addition = cf.addition;
+                const notes = cf.notes;
+
+                runningCash = runningCash + cash + addition - deduction;
+                const isRecorded = cash !== 0 || card !== 0 || deduction !== 0 || addition !== 0 || Boolean(rec1.trim() || rec2.trim() || rec3.trim() || notes.trim());
+
+                return {
+                    index: idx,
+                    day: sale.day,
+                    cash,
+                    card,
+                    combined,
+                    ded1,
+                    rec1,
+                    ded2,
+                    rec2,
+                    ded3,
+                    rec3,
+                    deduction,
+                    addition,
+                    notes,
+                    remainingCash: runningCash,
+                    isRecorded
+                };
+            });
+        }
+
+        function renderSelectedDayQuickDeductions(series) {
+            const labelEl = document.getElementById("quickDedDayLabel");
+            const badgeEl = document.getElementById("quickDedDayTotalBadge");
+            const container = document.getElementById("quickDedInputsContainer");
+            if (!labelEl || !container) return;
+
+            const active = series.find(r => r.day === state.selectedDay) || series[0];
+            if (!active) return;
+
+            labelEl.innerText = `لێبڕینەکانی ڕۆژی دیاریکراو (${active.day}) بۆ ٣ کەس:`;
+            if (badgeEl) {
+                badgeEl.innerText = `کۆی لێبڕینی ڕۆژ: ${formatNum(active.deduction)}`;
+            }
+
+            const slots = [
+                { num: 1, amtField: "ded1", recField: "rec1", amtVal: active.ded1, recVal: active.rec1 },
+                { num: 2, amtField: "ded2", recField: "rec2", amtVal: active.ded2, recVal: active.rec2 },
+                { num: 3, amtField: "ded3", recField: "rec3", amtVal: active.ded3, recVal: active.rec3 }
+            ];
+
+            container.innerHTML = slots.map(s => `
+                <div class="bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-800 rounded-xl p-2 flex flex-col gap-1.5 shadow-2xs">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-extrabold text-rose-700 dark:text-rose-300 whitespace-nowrap">لێبڕینی ${s.num}:</span>
+                        <input type="number" step="any" class="w-24 text-center bg-rose-50/60 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 rounded-lg px-2 py-0.5 font-extrabold text-rose-800 dark:text-rose-200 outline-none" value="${s.amtVal || ""}" placeholder="0" onchange="updateCashflow(${active.index}, '${s.amtField}', this.value)">
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-bold text-slate-600 dark:text-slate-300 whitespace-nowrap">ناوی کەس ${s.num}:</span>
+                        <input type="text" class="flex-1 min-w-0 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:border-rose-400 rounded-lg px-2 py-0.5 font-bold text-slate-800 dark:text-slate-100 outline-none" value="${escapeHtml(s.recVal)}" placeholder="ناوی کەسەکە..." onchange="updateCashflow(${active.index}, '${s.recField}', this.value)">
+                    </div>
+                </div>
+            `).join("");
+        }
+
+        function renderCashflowLedger() {
+            const tbody = document.getElementById("cashflowTbody");
+            tbody.innerHTML = "";
+
+            const series = computeDailySeries();
+            renderSelectedDayQuickDeductions(series);
+            const initCash = parseFloat(state.initialCash) || 0;
+
+            const prevRow = document.createElement("tr");
+            prevRow.className = "bg-emerald-100/70 dark:bg-emerald-950/40 font-extrabold text-emerald-950 dark:text-emerald-200";
+            prevRow.innerHTML = `
+                <td class="p-2.5">باڵانسی پێشوو</td>
+                <td class="p-2.5 text-center text-emerald-700 dark:text-emerald-400">${formatNum(initCash)}</td>
+                <td class="p-2.5 text-center text-slate-400">-</td>
+                <td class="p-2.5 text-center text-slate-400">0</td>
+                <td class="p-2.5 text-center text-slate-400">-</td>
+                <td class="p-2.5 text-center text-slate-400">0</td>
+                <td class="p-2.5 text-center text-slate-400">-</td>
+                <td class="p-2.5 text-center text-slate-400">0</td>
+                <td class="p-2.5 text-center text-slate-400">-</td>
+                <td class="p-2.5 text-center font-black text-slate-500">0</td>
+                <td class="p-2.5 text-center text-slate-400">0</td>
+                <td class="p-2.5 text-center font-black bg-emerald-200/60 dark:bg-emerald-900/50">${formatNum(initCash)}</td>
+                <td class="p-2.5 text-xs">پارەی کاشی سەرەتای مانگ</td>
+            `;
+            tbody.appendChild(prevRow);
+
+            const filteredRows = state.dayFilterMode === "recorded"
+                ? series.filter(r => r.isRecorded)
+                : series;
+
+            filteredRows.forEach(row => {
+                const isSelected = row.day === state.selectedDay;
+                const tr = document.createElement("tr");
+                tr.className = isSelected
+                    ? "bg-blue-50/90 dark:bg-blue-950/30 font-semibold"
+                    : "hover:bg-slate-50 dark:hover:bg-slate-800/40";
+
+                tr.innerHTML = `
+                    <td class="p-2 font-extrabold whitespace-nowrap">
+                        <button type="button" onclick="changeSelectedDay('${row.day}')" class="inline-flex items-center gap-1.5 text-right hover:text-[#183878] dark:hover:text-blue-300">
+                            <span>${row.day}</span>
+                            ${isSelected ? '<span class="text-[10px] bg-[#183878] text-white px-1.5 py-0.5 rounded-md">دیاریکراو</span>' : ''}
+                        </button>
+                    </td>
+                    <td class="p-2 text-center">
+                        <input type="number" step="any" class="w-full text-center bg-transparent border border-slate-200 dark:border-slate-700 focus:border-emerald-500 rounded-lg px-1.5 py-1 font-extrabold text-emerald-700 dark:text-emerald-400 outline-none" value="${row.cash || ""}" onchange="updateSales(${row.index}, 'cash', this.value)">
+                    </td>
+                    <td class="p-2 text-center">
+                        <input type="number" step="any" class="w-full text-center bg-transparent border border-slate-200 dark:border-slate-700 focus:border-indigo-500 rounded-lg px-1.5 py-1 font-bold text-indigo-700 dark:text-indigo-400 outline-none" value="${row.card || ""}" onchange="updateSales(${row.index}, 'card', this.value)">
+                    </td>
+                    <td class="p-2 text-center">
+                        <input type="number" step="any" class="w-full text-center bg-transparent border border-rose-200 dark:border-rose-900/60 focus:border-rose-500 rounded-lg px-1 py-1 font-extrabold text-rose-700 dark:text-rose-400 outline-none" value="${row.ded1 || ""}" placeholder="0" onchange="updateCashflow(${row.index}, 'ded1', this.value)">
+                    </td>
+                    <td class="p-2 bg-rose-50/40 dark:bg-rose-950/15">
+                        <input type="text" class="w-full bg-white/80 dark:bg-slate-900/70 border border-rose-200/80 dark:border-rose-900/50 focus:border-rose-400 rounded-lg px-2 py-1 text-xs font-bold text-rose-950 dark:text-rose-100 outline-none" value="${escapeHtml(row.rec1)}" placeholder="ناوی کەس ١..." onchange="updateCashflow(${row.index}, 'rec1', this.value)">
+                    </td>
+                    <td class="p-2 text-center">
+                        <input type="number" step="any" class="w-full text-center bg-transparent border border-rose-200 dark:border-rose-900/60 focus:border-rose-500 rounded-lg px-1 py-1 font-extrabold text-rose-700 dark:text-rose-400 outline-none" value="${row.ded2 || ""}" placeholder="0" onchange="updateCashflow(${row.index}, 'ded2', this.value)">
+                    </td>
+                    <td class="p-2 bg-rose-50/40 dark:bg-rose-950/15">
+                        <input type="text" class="w-full bg-white/80 dark:bg-slate-900/70 border border-rose-200/80 dark:border-rose-900/50 focus:border-rose-400 rounded-lg px-2 py-1 text-xs font-bold text-rose-950 dark:text-rose-100 outline-none" value="${escapeHtml(row.rec2)}" placeholder="ناوی کەس ٢..." onchange="updateCashflow(${row.index}, 'rec2', this.value)">
+                    </td>
+                    <td class="p-2 text-center">
+                        <input type="number" step="any" class="w-full text-center bg-transparent border border-rose-200 dark:border-rose-900/60 focus:border-rose-500 rounded-lg px-1 py-1 font-extrabold text-rose-700 dark:text-rose-400 outline-none" value="${row.ded3 || ""}" placeholder="0" onchange="updateCashflow(${row.index}, 'ded3', this.value)">
+                    </td>
+                    <td class="p-2 bg-rose-50/40 dark:bg-rose-950/15">
+                        <input type="text" class="w-full bg-white/80 dark:bg-slate-900/70 border border-rose-200/80 dark:border-rose-900/50 focus:border-rose-400 rounded-lg px-2 py-1 text-xs font-bold text-rose-950 dark:text-rose-100 outline-none" value="${escapeHtml(row.rec3)}" placeholder="ناوی کەس ٣..." onchange="updateCashflow(${row.index}, 'rec3', this.value)">
+                    </td>
+                    <td class="p-2 text-center font-black text-rose-800 dark:text-rose-300 bg-rose-50/80 dark:bg-rose-950/30">
+                        ${formatNum(row.deduction)}
+                    </td>
+                    <td class="p-2 text-center">
+                        <input type="number" step="any" class="w-full text-center bg-transparent border border-emerald-200 dark:border-emerald-900/60 focus:border-emerald-500 rounded-lg px-1.5 py-1 font-bold text-emerald-700 dark:text-emerald-400 outline-none" value="${row.addition || ""}" onchange="updateCashflow(${row.index}, 'addition', this.value)">
+                    </td>
+                    <td class="p-2 text-center font-black text-slate-900 dark:text-white bg-emerald-50/70 dark:bg-emerald-950/30">
+                        ${formatNum(row.remainingCash)}
+                    </td>
+                    <td class="p-2">
+                        <input type="text" class="w-full bg-transparent border border-transparent hover:border-slate-300 dark:hover:border-slate-700 focus:border-[#183878] rounded-lg px-2 py-1 text-xs outline-none" value="${escapeHtml(row.notes)}" placeholder="تێبینی..." onchange="updateCashflow(${row.index}, 'notes', this.value)">
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            const totCash = series.reduce((a, b) => a + b.cash, 0);
+            const totCard = series.reduce((a, b) => a + b.card, 0);
+            const totDed1 = series.reduce((a, b) => a + b.ded1, 0);
+            const totDed2 = series.reduce((a, b) => a + b.ded2, 0);
+            const totDed3 = series.reduce((a, b) => a + b.ded3, 0);
+            const totDed = series.reduce((a, b) => a + b.deduction, 0);
+            const totAdd = series.reduce((a, b) => a + b.addition, 0);
+            const finalRem = series.length ? series[series.length - 1].remainingCash : initCash;
+
+            document.getElementById("cf-tot-cash").innerText = formatNum(totCash);
+            document.getElementById("cf-tot-card").innerText = formatNum(totCard);
+            document.getElementById("cf-tot-ded1").innerText = formatNum(totDed1);
+            document.getElementById("cf-tot-ded2").innerText = formatNum(totDed2);
+            document.getElementById("cf-tot-ded3").innerText = formatNum(totDed3);
+            document.getElementById("cf-tot-deduct").innerText = formatNum(totDed);
+            document.getElementById("cf-tot-add").innerText = formatNum(totAdd);
+            document.getElementById("cf-tot-cum").innerText = formatNum(finalRem);
+        }
+
+        function updateCashflow(index, field, val) {
+            if (!state.cashflow[index]) {
+                state.cashflow[index] = { day: state.dailySales[index].day, ded1: 0, rec1: "", ded2: 0, rec2: "", ded3: 0, rec3: "", addition: 0, notes: "" };
+            }
+            if (field === "notes" || field === "rec1" || field === "rec2" || field === "rec3") {
+                state.cashflow[index][field] = val;
+            } else {
+                state.cashflow[index][field] = parseFloat(val) || 0;
+            }
+            saveState();
+            renderCashflowLedger();
+            recalculateAll();
+        }
+
+        function renderInventoryTable() {
+            const tbody = document.getElementById("inventoryTbody");
+            tbody.innerHTML = "";
+
+            let totQ1 = 0, totQ2 = 0, totQtot = 0, totRem = 0, totSold = 0, totCost = 0, totRev = 0, totProfit = 0;
+
+            state.cigarettes.forEach((item, idx) => {
+                const q1 = parseFloat(item.q1) || 0;
+                const q2 = parseFloat(item.q2) || 0;
+                const totalBrought = q1 + q2;
+                const rem = parseFloat(item.rem) || 0;
+                const sold = Math.max(0, totalBrought - rem);
+                const cost = parseFloat(item.cost) || 0;
+                const sell = parseFloat(item.sell) || 0;
+                const rowCost = sold * cost;
+                const rowRev = sold * sell;
+                const rowProfit = rowRev - rowCost;
+
+                totQ1 += q1;
+                totQ2 += q2;
+                totQtot += totalBrought;
+                totRem += rem;
+                totSold += sold;
+                totCost += rowCost;
+                totRev += rowRev;
+                totProfit += rowProfit;
+
+                const tr = document.createElement("tr");
+                tr.className = "hover:bg-slate-50 dark:hover:bg-slate-800/40";
+                tr.innerHTML = `
+                    <td class="p-1 text-center font-bold text-slate-400">${idx + 1}</td>
+                    <td class="p-1">
+                        <input type="text" class="w-full bg-transparent px-1.5 py-0.5 border border-transparent hover:border-slate-300 dark:hover:border-slate-700 focus:border-emerald-500 rounded outline-none text-xs font-semibold" value="${escapeHtml(item.name)}" placeholder="..." onchange="updateCig(${idx}, 'name', this.value)">
+                    </td>
+                    <td class="p-1 text-center">
+                        <input type="number" step="any" class="w-full text-center bg-transparent px-1 py-0.5 border border-slate-200 dark:border-slate-700 rounded outline-none text-xs" value="${item.q1 || ""}" onchange="updateCig(${idx}, 'q1', this.value)">
+                    </td>
+                    <td class="p-1 text-center">
+                        <input type="number" step="any" class="w-full text-center bg-transparent px-1 py-0.5 border border-slate-200 dark:border-slate-700 rounded outline-none text-xs" value="${item.q2 || ""}" onchange="updateCig(${idx}, 'q2', this.value)">
+                    </td>
+                    <td class="p-1 text-center font-extrabold bg-emerald-50/50 dark:bg-emerald-950/20 text-emerald-900 dark:text-emerald-300">${formatNum(totalBrought)}</td>
+                    <td class="p-1 text-center">
+                        <input type="number" step="any" class="w-full text-center bg-transparent px-1 py-0.5 border border-amber-300 dark:border-amber-800 rounded outline-none text-xs font-bold" value="${item.rem || ""}" onchange="updateCig(${idx}, 'rem', this.value)">
+                    </td>
+                    <td class="p-1 text-center font-black text-emerald-700 dark:text-emerald-400 bg-emerald-100/40 dark:bg-emerald-900/20">${formatNum(sold)}</td>
+                    <td class="p-1 text-center">
+                        <input type="number" step="any" class="w-full text-center bg-transparent px-1 py-0.5 border border-slate-200 dark:border-slate-700 rounded outline-none text-xs" value="${item.cost || ""}" onchange="updateCig(${idx}, 'cost', this.value)">
+                    </td>
+                    <td class="p-1 text-center">
+                        <input type="number" step="any" class="w-full text-center bg-transparent px-1 py-0.5 border border-slate-200 dark:border-slate-700 rounded outline-none text-xs" value="${item.sell || ""}" onchange="updateCig(${idx}, 'sell', this.value)">
+                    </td>
+                    <td class="p-1 text-center font-bold text-slate-600 dark:text-slate-400">${formatNum(rowCost)}</td>
+                    <td class="p-1 text-center font-extrabold text-blue-700 dark:text-blue-400">${formatNum(rowRev)}</td>
+                    <td class="p-1 text-center font-black text-emerald-700 dark:text-emerald-300 bg-emerald-100/60 dark:bg-emerald-950/40">${formatNum(rowProfit)}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            document.getElementById("tot-q1").innerText = formatNum(totQ1);
+            document.getElementById("tot-q2").innerText = formatNum(totQ2);
+            document.getElementById("tot-qtot").innerText = formatNum(totQtot);
+            document.getElementById("tot-rem").innerText = formatNum(totRem);
+            document.getElementById("tot-sold").innerText = formatNum(totSold);
+            document.getElementById("tot-cost").innerText = formatNum(totCost);
+            document.getElementById("tot-rev").innerText = formatNum(totRev);
+            document.getElementById("tot-profit").innerText = formatNum(totProfit);
+            document.getElementById("invHeaderProfit").innerText = formatNum(totProfit);
+        }
+
+        function updateCig(index, field, val) {
+            if (field === "name") {
+                state.cigarettes[index].name = val;
+            } else {
+                state.cigarettes[index][field] = parseFloat(val) || 0;
+            }
+            saveState();
+            renderInventoryTable();
+            recalculateAll();
+        }
+
+        function renderFixedExpenses() {
+            const tbody = document.getElementById("expensesTbody");
+            tbody.innerHTML = "";
+            let totalFixed = 0;
+
+            state.fixedExpenses.forEach((exp, idx) => {
+                const amt = parseFloat(exp.amount) || 0;
+                totalFixed += amt;
+                const tr = document.createElement("tr");
+                tr.className = "hover:bg-slate-50 dark:hover:bg-slate-800/40";
+                tr.innerHTML = `
+                    <td class="p-2.5 text-center font-bold text-slate-400">${idx + 1}</td>
+                    <td class="p-2.5 font-semibold">${escapeHtml(exp.type)}</td>
+                    <td class="p-2.5 text-center">
+                        <input type="number" step="any" class="w-full text-center bg-transparent border border-slate-200 dark:border-slate-700 focus:border-rose-500 rounded-lg px-2 py-1 font-extrabold text-rose-700 dark:text-rose-400 outline-none" value="${exp.amount || ""}" onchange="updateExpense(${idx}, this.value)">
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            document.getElementById("tot-fixed-exp").innerText = formatNum(totalFixed);
+        }
+
+        function updateExpense(index, val) {
+            state.fixedExpenses[index].amount = parseFloat(val) || 0;
+            saveState();
+            renderFixedExpenses();
+            recalculateAll();
+        }
+
+        /**
+         * Recalculates all KPI cards, cigarette totals, fixed expenses,
+         * and the 12-item monthly summary audit.
+         */
+        function recalculateAll() {
+            const series = computeDailySeries();
+            const initCash = parseFloat(state.initialCash) || 0;
+
+            const activeRow = series.find(r => r.day === state.selectedDay) || series[series.length - 1] || {
+                day: "07-Dec",
+                cash: 0,
+                card: 0,
+                combined: 0,
+                deduction: 0,
+                addition: 0,
+                notes: "",
+                remainingCash: initCash
+            };
+
+            const totalCashSales = series.reduce((a, b) => a + b.cash, 0);
+            const totalCardSales = series.reduce((a, b) => a + b.card, 0);
+            const totalCombinedSales = totalCashSales + totalCardSales;
+            const totalAdditions = series.reduce((a, b) => a + b.addition, 0);
+            const totalDailyDeductions = series.reduce((a, b) => a + b.deduction, 0);
+            const totalFixedDeductions = state.fixedExpenses.reduce((a, b) => a + (parseFloat(b.amount) || 0), 0);
+
+            let totalCigCost = 0;
+            let totalCigSales = 0;
+            state.cigarettes.forEach(c => {
+                const brought = (parseFloat(c.q1) || 0) + (parseFloat(c.q2) || 0);
+                const rem = parseFloat(c.rem) || 0;
+                const sold = Math.max(0, brought - rem);
+                totalCigCost += sold * (parseFloat(c.cost) || 0);
+                totalCigSales += sold * (parseFloat(c.sell) || 0);
+            });
+
+            const cigProfit = totalCigSales - totalCigCost;
+            const otherSales = totalCombinedSales - totalCigSales;
+            const netRemainingCash = initCash + totalCashSales + totalAdditions - totalDailyDeductions;
+            const afterFixed = netRemainingCash - totalFixedDeductions;
+
+            // Update Top KPI Cards
+            document.getElementById("kpiTodayCashTitle").innerText = `کاشی ئەمڕۆ (${activeRow.day})`;
+            document.getElementById("kpiTodayCashValue").innerText = formatNum(activeRow.cash);
+
+            document.getElementById("kpiTodayCardTitle").innerText = `کارتی ئەمڕۆ (${activeRow.day})`;
+            document.getElementById("kpiTodayCardValue").innerText = formatNum(activeRow.card);
+
+            document.getElementById("kpiCombinedTodayTitle").innerText = `کۆی فرۆشی ئەمڕۆ (${activeRow.day}) (کاش + کارت)`;
+            document.getElementById("kpiCombinedTodayValue").innerText = formatNum(activeRow.combined);
+
+            document.getElementById("kpiRemainingCashValue").innerText = formatNum(netRemainingCash);
+
+            document.getElementById("kpiTodayDedTitle").innerText = `لێبڕینی ئەمڕۆ (${activeRow.day})`;
+            document.getElementById("kpiTodayDedValue").innerText = formatNum(activeRow.deduction);
+
+            document.getElementById("selectedDayNotePill").innerText = activeRow.notes.trim() ? activeRow.notes : "بێ تێبینی";
+
+            // Update 12-item Summary Audit
+            document.getElementById("sum-init-cash").innerText = formatNum(initCash);
+            document.getElementById("sum-cash-sales").innerText = formatNum(totalCashSales);
+            document.getElementById("sum-card-sales").innerText = formatNum(totalCardSales);
+            document.getElementById("sum-combined-sales").innerText = formatNum(totalCombinedSales);
+            document.getElementById("sum-cig-sales").innerText = formatNum(totalCigSales);
+            document.getElementById("sum-cig-cost").innerText = formatNum(totalCigCost);
+            document.getElementById("sum-cig-profit").innerText = formatNum(cigProfit);
+            document.getElementById("sum-other-sales").innerText = formatNum(otherSales);
+            document.getElementById("sum-additions").innerText = formatNum(totalAdditions);
+            document.getElementById("sum-fixed-deductions").innerText = formatNum(totalFixedDeductions);
+            document.getElementById("sum-daily-deductions").innerText = formatNum(totalDailyDeductions);
+            document.getElementById("sum-net-cash").innerText = formatNum(netRemainingCash);
+            document.getElementById("sum-after-fixed-note").innerText = `دوای لێبڕینی جێگیر (${formatNum(totalFixedDeductions)}): ${formatNum(afterFixed)}`;
+        }
+
+        function exportToCSV() {
+            const series = computeDailySeries();
+            let csv = "\uFEFFبەروار,فرۆشی کاش,فرۆشی کارت,کۆی فرۆش (کاش و کارت),لێبڕینی ١,ناوی کەس ١,لێبڕینی ٢,ناوی کەس ٢,لێبڕینی ٣,ناوی کەس ٣,کۆی لێبڕینی ڕۆژ,زیادکردن,کۆی پارەی ماوە (کاش),تێبینی\n";
+            series.forEach(r => {
+                const safeRec1 = (r.rec1 || "").replace(/"/g, '""');
+                const safeRec2 = (r.rec2 || "").replace(/"/g, '""');
+                const safeRec3 = (r.rec3 || "").replace(/"/g, '""');
+                const safeNote = (r.notes || "").replace(/"/g, '""');
+                csv += `"${r.day}",${r.cash},${r.card},${r.combined},${r.ded1},"${safeRec1}",${r.ded2},"${safeRec2}",${r.ded3},"${safeRec3}",${r.deduction},${r.addition},${r.remainingCash},"${safeNote}"\n`;
+            });
+
+            const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = "hisabati_mangi_12_v7.csv";
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast("فایلی CSV بە سەرکەوتوویی داگیرا");
+        }
+
+        function formatNum(num) {
+            const n = parseFloat(num);
+            if (isNaN(n)) return "0";
+            return n.toLocaleString("en-US", { maximumFractionDigits: 2 });
+        }
+
+        function escapeHtml(str) {
+            return String(str || "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+        }
+
+        window.onload = initApp;
+    </script>
+</body>
+</html>

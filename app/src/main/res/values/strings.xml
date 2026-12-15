@@ -1,0 +1,6 @@
+<resources>
+    <string name="app_name">حساباتی دوکان</string>
+    <string name="app_subtitle">مانگی ١٢ • سیستەمی حسابات و جەرد</string>
+    <string name="sign_in_with_google">چوونەژوورەوە بە گووگڵ</string>
+    <string name="sign_out">چوونەدەرەوە</string>
+</resources>
