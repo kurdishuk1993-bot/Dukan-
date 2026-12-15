@@ -1,6 +1,7 @@
 package com.example.data.repository
 
 import android.content.Context
+import android.content.SharedPreferences
 import com.example.data.local.AppStateEntity
 import com.example.data.local.CigaretteBatchEntity
 import com.example.data.local.CigaretteItemEntity
@@ -31,9 +32,11 @@ import java.util.UUID
 
 class ShopLedgerRepository(
     private val dao: ShopLedgerDao,
+    private val prefs: SharedPreferences? = null,
 ) {
     constructor(context: Context) : this(
-        ShopLedgerDatabase.getInstance(context).shopLedgerDao()
+        dao = ShopLedgerDatabase.getInstance(context).shopLedgerDao(),
+        prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE),
     )
 
     fun observeActiveLedgerId(): Flow<String> =
@@ -68,12 +71,35 @@ class ShopLedgerRepository(
             if (dao.getConfigOnce(activeMonth.ledgerId) == null) {
                 seedMonthDatabase(month = activeMonth, clearExisting = false)
             }
+            applyDecemberCsvImportOnce()
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Result.failure(e)
         }
+    }
+
+    private suspend fun applyDecemberCsvImportOnce() {
+        val sp = prefs ?: return
+        if (sp.getBoolean(KEY_IMPORTED_DEC_CSV_V7_4, false)) return
+
+        val decMonth = YearMonths.byLedgerId(InitialExcelSeed.LEDGER_ID)
+        val existingConfig = dao.getConfigOnce(decMonth.ledgerId)
+        if (existingConfig != null) {
+            // Backup current December snapshot before updating its daily rows from the user's CSV.
+            archiveMonthSnapshotToRecycleBin(decMonth)
+        }
+
+        val updatedDays = InitialExcelSeed.create31Days().map { DayRecordEntity.fromDomain(it) }
+        if (existingConfig == null) {
+            seedMonthDatabase(month = decMonth, clearExisting = false)
+        } else {
+            dao.upsertDays(updatedDays)
+            dao.updateInitialCash(InitialExcelSeed.INITIAL_CASH, decMonth.ledgerId)
+            dao.updateSelectedDay(InitialExcelSeed.INITIAL_SELECTED_DAY, decMonth.ledgerId)
+        }
+        sp.edit().putBoolean(KEY_IMPORTED_DEC_CSV_V7_4, true).apply()
     }
 
     suspend fun selectMonth(ledgerId: String): Result<Unit> = withContext(Dispatchers.IO) {
@@ -417,6 +443,8 @@ class ShopLedgerRepository(
     }
 
     private companion object {
+        const val PREFS_NAME = "hisabati_prefs"
+        const val KEY_IMPORTED_DEC_CSV_V7_4 = "imported_dec_csv_v7_4"
         const val SCOPE_ALL_YEAR = "ALL_YEAR"
         const val SCOPE_MONTH = "MONTH"
         const val MAX_RECYCLE_BIN_ENTRIES = 10

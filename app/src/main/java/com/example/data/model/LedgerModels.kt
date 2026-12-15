@@ -141,7 +141,7 @@ data class RecycleBinSummary(
 object InitialExcelSeed {
     const val LEDGER_ID = "december_v7"
     const val INITIAL_CASH = 5760.0
-    const val INITIAL_SELECTED_DAY = "07-Dec"
+    const val INITIAL_SELECTED_DAY = "14-Dec"
     const val INITIAL_FILTER_MODE = "all31"
 
     private val initialDaysByLabel = mapOf(
@@ -151,7 +151,37 @@ object InitialExcelSeed {
         "04-Dec" to DayRecord(id = "04-Dec", day = "04-Dec", dayOrder = 4, cash = 2280.0, card = 1359.0),
         "05-Dec" to DayRecord(id = "05-Dec", day = "05-Dec", dayOrder = 5, cash = 3220.0, card = 1579.0),
         "06-Dec" to DayRecord(id = "06-Dec", day = "06-Dec", dayOrder = 6, cash = 2020.0, card = 1300.0),
-        "07-Dec" to DayRecord(id = "07-Dec", day = "07-Dec", dayOrder = 7, cash = 370.0, card = 0.0, ded1 = 1370.0, rec1 = "فەرە", notes = "بۆ فەرە هیچی لامان نەماوە"),
+        "07-Dec" to DayRecord(
+            id = "07-Dec",
+            day = "07-Dec",
+            dayOrder = 7,
+            cash = 1820.0,
+            card = 1588.0,
+            ded1 = 1370.0,
+            rec1 = "فەرە هیچی لامان نەماوە",
+            ded2 = 9000.0,
+            rec2 = "بۆ کاجەمال",
+            ded3 = 840.0,
+            rec3 = "پارەی ڕۆژانەی ئەو کورە",
+            notes = "بۆ فەرە هیچی لامان نەماوە",
+        ),
+        "08-Dec" to DayRecord(id = "08-Dec", day = "08-Dec", dayOrder = 8, cash = 2030.0, card = 993.0, ded1 = 20.0, rec1 = "بۆ کارتی کامێراکە"),
+        "09-Dec" to DayRecord(
+            id = "09-Dec",
+            day = "09-Dec",
+            dayOrder = 9,
+            cash = 1890.0,
+            card = 1302.0,
+            ded1 = 570.0,
+            rec1 = "بۆ بوکەر هیژا کردی",
+            ded2 = 2030.0,
+            rec2 = "هێژا هێنایەوە بۆ ماڵ",
+        ),
+        "10-Dec" to DayRecord(id = "10-Dec", day = "10-Dec", dayOrder = 10, cash = 2010.0, card = 1413.0),
+        "11-Dec" to DayRecord(id = "11-Dec", day = "11-Dec", dayOrder = 11, cash = 2430.0, card = 1213.0),
+        "12-Dec" to DayRecord(id = "12-Dec", day = "12-Dec", dayOrder = 12, cash = 2920.0, card = 1349.0),
+        "13-Dec" to DayRecord(id = "13-Dec", day = "13-Dec", dayOrder = 13, cash = 2050.0, card = 1326.0, ded1 = 400.0, rec1 = "بۆ ئەمبەلیڤی عادی ٢٠ پارچە بە ٢٠"),
+        "14-Dec" to DayRecord(id = "14-Dec", day = "14-Dec", dayOrder = 14, cash = 1420.0, card = 0.0, ded1 = 840.0, rec1 = "پارەی حەفتەیەکی ئەو کورە"),
     )
 
     fun create31Days(): List<DayRecord> = (1..31).map { dayNum ->

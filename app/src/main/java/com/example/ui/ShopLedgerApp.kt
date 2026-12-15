@@ -238,7 +238,8 @@ private fun MainLedgerRoot(
                     "APPLICATION_KEY missing from CreationExtras"
                 }
                 val dao = ShopLedgerDatabase.getInstance(app).shopLedgerDao()
-                ShopLedgerViewModel(ShopLedgerRepository(dao))
+                val appPrefs = app.getSharedPreferences("hisabati_prefs", Context.MODE_PRIVATE)
+                ShopLedgerViewModel(ShopLedgerRepository(dao, appPrefs))
             }
         },
     )
