@@ -29,7 +29,10 @@ import androidx.compose.material.icons.rounded.Assessment
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.DonutLarge
 import androidx.compose.material.icons.rounded.Inventory2
+import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
@@ -59,6 +62,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -73,6 +77,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.data.local.ShopLedgerDatabase
+import com.example.data.model.LedgerAuditor
 import com.example.data.repository.ShopLedgerRepository
 import com.example.ui.components.HeroKpiHeader
 import com.example.ui.components.IntruderLogDialog
@@ -81,10 +86,12 @@ import com.example.ui.components.PinScreenMode
 import com.example.ui.components.RecycleBinDialog
 import com.example.ui.components.ScreenshotPreviewDialog
 import com.example.ui.screens.AnalyticsTab
+import com.example.ui.screens.AuditTab
 import com.example.ui.screens.CigaretteInventoryTab
 import com.example.ui.screens.DailyLedgerTab
 import com.example.ui.screens.DailySalesTab
 import com.example.ui.screens.SummaryExpensesTab
+import com.example.ui.theme.AmberGold
 import com.example.ui.theme.RoseAlert
 import com.example.ui.theme.ShopLedgerTheme
 import com.example.util.PinManager
@@ -101,6 +108,7 @@ private enum class LedgerTab(
     INVENTORY("جگەرە", Icons.Rounded.Inventory2, "tab_inventory"),
     ANALYTICS("شیکاری", Icons.Rounded.DonutLarge, "tab_analytics"),
     SUMMARY("پوختە", Icons.Rounded.Assessment, "tab_summary"),
+    AUDIT("وردبینی", Icons.Rounded.VerifiedUser, "tab_audit"),
 }
 
 @Composable
@@ -293,6 +301,19 @@ private fun MainLedgerRoot(
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val useRail = maxWidth >= 700.dp
 
+        val liveAuditReport = remember(uiState) {
+            (uiState as? LedgerUiState.Ready)?.let { state ->
+                LedgerAuditor.audit(
+                    activeMonth = state.activeMonth,
+                    config = state.config,
+                    dailySeries = state.dailySeries,
+                    cigarettes = state.cigarettes,
+                    expenses = state.expenses,
+                    summary = state.summary,
+                )
+            }
+        }
+
         Scaffold(
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
@@ -306,10 +327,32 @@ private fun MainLedgerRoot(
                                 selected = currentTab == tab,
                                 onClick = { currentTab = tab },
                                 icon = {
-                                    Icon(
-                                        imageVector = tab.icon,
-                                        contentDescription = tab.label,
-                                    )
+                                    if (tab == LedgerTab.AUDIT && liveAuditReport != null && (liveAuditReport.errorCount > 0 || liveAuditReport.warningCount > 0)) {
+                                        val isErr = liveAuditReport.errorCount > 0
+                                        BadgedBox(
+                                            badge = {
+                                                Badge(
+                                                    containerColor = if (isErr) RoseAlert else AmberGold,
+                                                    contentColor = if (isErr) Color.White else Color.Black,
+                                                ) {
+                                                    Text(
+                                                        text = (if (isErr) liveAuditReport.errorCount else liveAuditReport.warningCount).toString(),
+                                                        fontWeight = FontWeight.Black,
+                                                    )
+                                                }
+                                            },
+                                        ) {
+                                            Icon(
+                                                imageVector = tab.icon,
+                                                contentDescription = tab.label,
+                                            )
+                                        }
+                                    } else {
+                                        Icon(
+                                            imageVector = tab.icon,
+                                            contentDescription = tab.label,
+                                        )
+                                    }
                                 },
                                 label = {
                                     Text(
@@ -343,7 +386,28 @@ private fun MainLedgerRoot(
                             NavigationRailItem(
                                 selected = currentTab == tab,
                                 onClick = { currentTab = tab },
-                                icon = { Icon(tab.icon, contentDescription = tab.label) },
+                                icon = {
+                                    if (tab == LedgerTab.AUDIT && liveAuditReport != null && (liveAuditReport.errorCount > 0 || liveAuditReport.warningCount > 0)) {
+                                        val isErr = liveAuditReport.errorCount > 0
+                                        BadgedBox(
+                                            badge = {
+                                                Badge(
+                                                    containerColor = if (isErr) RoseAlert else AmberGold,
+                                                    contentColor = if (isErr) Color.White else Color.Black,
+                                                ) {
+                                                    Text(
+                                                        text = (if (isErr) liveAuditReport.errorCount else liveAuditReport.warningCount).toString(),
+                                                        fontWeight = FontWeight.Black,
+                                                    )
+                                                }
+                                            },
+                                        ) {
+                                            Icon(tab.icon, contentDescription = tab.label)
+                                        }
+                                    } else {
+                                        Icon(tab.icon, contentDescription = tab.label)
+                                    }
+                                },
                                 label = {
                                     Text(
                                         text = tab.label,
@@ -407,6 +471,15 @@ private fun MainLedgerRoot(
                     }
 
                     is LedgerUiState.Ready -> {
+                        val auditReport = liveAuditReport ?: LedgerAuditor.audit(
+                            activeMonth = state.activeMonth,
+                            config = state.config,
+                            dailySeries = state.dailySeries,
+                            cigarettes = state.cigarettes,
+                            expenses = state.expenses,
+                            summary = state.summary,
+                        )
+
                         Column(modifier = Modifier.fillMaxSize()) {
                             HeroKpiHeader(
                                 activeMonth = state.activeMonth,
@@ -414,7 +487,7 @@ private fun MainLedgerRoot(
                                 allDays = state.dailySeries,
                                 summary = state.summary,
                                 isDarkTheme = isDarkTheme,
-                                isExpanded = if (currentTab == LedgerTab.ANALYTICS) false else heroExpanded,
+                                isExpanded = if (currentTab == LedgerTab.ANALYTICS || currentTab == LedgerTab.AUDIT) false else heroExpanded,
                                 onToggleExpanded = { heroExpanded = !heroExpanded },
                                 onSelectMonth = viewModel::selectMonth,
                                 onSelectDay = viewModel::selectDay,
@@ -505,6 +578,12 @@ private fun MainLedgerRoot(
                                             summary = state.summary,
                                             onSaveExpense = { exp -> viewModel.saveFixedExpense(exp, showToast = false) },
                                             onOpenAnalytics = { currentTab = LedgerTab.ANALYTICS },
+                                            isDarkTheme = isDarkTheme,
+                                        )
+
+                                        LedgerTab.AUDIT -> AuditTab(
+                                            activeMonth = state.activeMonth,
+                                            report = auditReport,
                                             isDarkTheme = isDarkTheme,
                                         )
                                     }
