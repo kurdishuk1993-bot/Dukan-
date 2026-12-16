@@ -2,6 +2,8 @@ package com.example.ui
 
 import android.content.Context
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -58,6 +60,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -94,9 +97,11 @@ import com.example.ui.screens.SummaryExpensesTab
 import com.example.ui.theme.AmberGold
 import com.example.ui.theme.RoseAlert
 import com.example.ui.theme.ShopLedgerTheme
+import com.example.util.LedgerCsvCodec
 import com.example.util.PinManager
 import com.example.util.buildLedgerCsv
 import com.example.util.shareCsvExport
+import kotlinx.coroutines.launch
 
 private enum class LedgerTab(
     val label: String,
@@ -256,6 +261,7 @@ private fun MainLedgerRoot(
     val statusMessage by viewModel.statusMessage.collectAsStateWithLifecycle()
     val isBusy by viewModel.isBusy.collectAsStateWithLifecycle()
     val recycleBinEntries by viewModel.recycleBinEntries.collectAsStateWithLifecycle()
+    val yearlySales by viewModel.yearlySales.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(statusMessage) {
@@ -271,6 +277,40 @@ private fun MainLedgerRoot(
     var showRecycleBinDialog by remember { mutableStateOf(false) }
     var showScreenshotDialog by remember { mutableStateOf(false) }
     var showIntruderLogDialog by remember { mutableStateOf(false) }
+    var pendingCsvToSave by remember { mutableStateOf<String?>(null) }
+    val coroutineScope = rememberCoroutineScope()
+
+    val importCsvLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        coroutineScope.launch {
+            LedgerCsvCodec.readCsvFromUri(context, uri)
+                .onSuccess { rawCsv ->
+                    viewModel.importLedgerFromCsv(rawCsv)
+                }
+                .onFailure { err ->
+                    viewModel.showStatus(err.localizedMessage ?: "نەتوانرا فایلی CSV بخوێندرێتەوە")
+                }
+        }
+    }
+
+    val saveCsvLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("text/csv"),
+    ) { uri ->
+        val content = pendingCsvToSave
+        pendingCsvToSave = null
+        if (uri == null || content == null) return@rememberLauncherForActivityResult
+        coroutineScope.launch {
+            LedgerCsvCodec.writeCsvToUri(context, uri, content)
+                .onSuccess {
+                    viewModel.showStatus("فایلی CSV بە سەرکەوتوویی لە مۆبایلەکەت پاشەکەوت کرا")
+                }
+                .onFailure { err ->
+                    viewModel.showStatus(err.localizedMessage ?: "هەڵە لە پاشەکەوتکردنی فایلی CSV")
+                }
+        }
+    }
 
     val intruderCount = remember(intruderRefreshTick) {
         pinManager.getIntruderCaptures().size
@@ -491,6 +531,14 @@ private fun MainLedgerRoot(
                                 onToggleExpanded = { heroExpanded = !heroExpanded },
                                 onSelectMonth = viewModel::selectMonth,
                                 onSelectDay = viewModel::selectDay,
+                                onImportCsv = {
+                                    importCsvLauncher.launch(arrayOf("*/*"))
+                                },
+                                onSaveCsvToDevice = {
+                                    val csv = buildLedgerCsv(state.dailySeries)
+                                    pendingCsvToSave = csv
+                                    saveCsvLauncher.launch("hisabati_mangi_${state.activeMonth.monthNumber}.csv")
+                                },
                                 onExportCsv = {
                                     val csv = buildLedgerCsv(state.dailySeries)
                                     val ok = shareCsvExport(
@@ -578,6 +626,7 @@ private fun MainLedgerRoot(
                                             summary = state.summary,
                                             onSaveExpense = { exp -> viewModel.saveFixedExpense(exp, showToast = false) },
                                             onOpenAnalytics = { currentTab = LedgerTab.ANALYTICS },
+                                            yearlySales = yearlySales,
                                             isDarkTheme = isDarkTheme,
                                         )
 

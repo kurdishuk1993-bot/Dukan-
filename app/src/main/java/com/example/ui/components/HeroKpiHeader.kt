@@ -33,11 +33,14 @@ import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.FileUpload
 import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.RestoreFromTrash
+import androidx.compose.material.icons.rounded.Save
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -97,6 +100,8 @@ fun HeroKpiHeader(
     onToggleExpanded: () -> Unit,
     onSelectMonth: (MonthSpec) -> Unit,
     onSelectDay: (String) -> Unit,
+    onImportCsv: () -> Unit,
+    onSaveCsvToDevice: () -> Unit,
     onExportCsv: () -> Unit,
     onRequestReset: () -> Unit,
     onRequestClearYear: () -> Unit,
@@ -112,6 +117,7 @@ fun HeroKpiHeader(
 ) {
     var showDatePickerList by remember { mutableStateOf(false) }
     var showSecurityMenu by remember { mutableStateOf(false) }
+    var showCsvMenu by remember { mutableStateOf(false) }
 
     Box(
         modifier = Modifier
@@ -197,13 +203,79 @@ fun HeroKpiHeader(
                         testTag = "screenshot_mode_button",
                         onClick = onOpenScreenshotMode,
                     )
-                    HeaderIconAction(
-                        icon = Icons.Rounded.Description,
-                        contentDescription = "هەناردەی CSV",
-                        tint = Color(0xFF6EE7B7),
-                        testTag = "export_csv_button",
-                        onClick = onExportCsv,
-                    )
+                    Box {
+                        HeaderIconAction(
+                            icon = Icons.Rounded.Description,
+                            contentDescription = "CSV: هاوردە و پاشەکەوت",
+                            tint = Color(0xFF6EE7B7),
+                            testTag = "export_csv_button",
+                            onClick = { showCsvMenu = true },
+                        )
+                        DropdownMenu(
+                            expanded = showCsvMenu,
+                            onDismissRequest = { showCsvMenu = false },
+                        ) {
+                            DropdownMenuItem(
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = Icons.Rounded.FileUpload,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                    )
+                                },
+                                text = {
+                                    Text(
+                                        text = "هاوردەکردنی CSV (زیادکردنی داتا)",
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                },
+                                onClick = {
+                                    showCsvMenu = false
+                                    onImportCsv()
+                                },
+                                modifier = Modifier.testTag("import_csv_menu_item"),
+                            )
+                            DropdownMenuItem(
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Save,
+                                        contentDescription = null,
+                                        tint = Color(0xFF059669),
+                                    )
+                                },
+                                text = {
+                                    Text(
+                                        text = "پاشەکەوتکردنی CSV لە مۆبایل",
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                },
+                                onClick = {
+                                    showCsvMenu = false
+                                    onSaveCsvToDevice()
+                                },
+                                modifier = Modifier.testTag("save_csv_menu_item"),
+                            )
+                            DropdownMenuItem(
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Share,
+                                        contentDescription = null,
+                                    )
+                                },
+                                text = {
+                                    Text(
+                                        text = "هاوبەشکردنی CSV",
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                },
+                                onClick = {
+                                    showCsvMenu = false
+                                    onExportCsv()
+                                },
+                                modifier = Modifier.testTag("share_csv_menu_item"),
+                            )
+                        }
+                    }
                     Box {
                         HeaderIconAction(
                             icon = Icons.Rounded.Lock,

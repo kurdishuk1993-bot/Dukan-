@@ -37,17 +37,40 @@ fun parseDecimalInput(raw: String): Double {
     return cleaned.toDoubleOrNull() ?: 0.0
 }
 
+private fun csvText(raw: String): String =
+    raw.replace("\r\n", " ")
+        .replace('\n', ' ')
+        .replace('\r', ' ')
+        .replace("\"", "\"\"")
+
+private fun csvNum(value: Double): String {
+    if (value.isNaN() || value.isInfinite()) return "0"
+    val normalized = if (kotlin.math.abs(value) < 1e-9) 0.0 else value
+    return editableNumberFormatter.get()!!.format(normalized)
+}
+
 fun buildLedgerCsv(series: List<ComputedDayRow>): String {
     val sb = StringBuilder()
     sb.append('\uFEFF')
     sb.append("بەروار,فرۆشی کاش,فرۆشی کارت,کۆی فرۆش (کاش و کارت),لێبڕینی ١,ناوی کەس ١,لێبڕینی ٢,ناوی کەس ٢,لێبڕینی ٣,ناوی کەس ٣,کۆی لێبڕینی ڕۆژ,زیادکردن,کۆی پارەی ماوە (کاش),تێبینی\n")
     series.forEach { row ->
         val r = row.record
-        val safeRec1 = r.rec1.replace("\"", "\"\"")
-        val safeRec2 = r.rec2.replace("\"", "\"\"")
-        val safeRec3 = r.rec3.replace("\"", "\"\"")
-        val safeNotes = r.notes.replace("\"", "\"\"")
-        sb.append("\"${r.day}\",${r.cash},${r.card},${row.combinedSales},${r.ded1},\"$safeRec1\",${r.ded2},\"$safeRec2\",${r.ded3},\"$safeRec3\",${row.totalDeduction},${r.addition},${row.remainingCash},\"$safeNotes\"\n")
+        sb.append(
+            "\"${csvText(r.day)}\"," +
+                "${csvNum(r.cash)}," +
+                "${csvNum(r.card)}," +
+                "${csvNum(row.combinedSales)}," +
+                "${csvNum(r.ded1)}," +
+                "\"${csvText(r.rec1)}\"," +
+                "${csvNum(r.ded2)}," +
+                "\"${csvText(r.rec2)}\"," +
+                "${csvNum(r.ded3)}," +
+                "\"${csvText(r.rec3)}\"," +
+                "${csvNum(row.totalDeduction)}," +
+                "${csvNum(r.addition)}," +
+                "${csvNum(row.remainingCash)}," +
+                "\"${csvText(r.notes)}\"\n"
+        )
     }
     return sb.toString()
 }

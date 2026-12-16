@@ -32,6 +32,7 @@ import androidx.compose.material.icons.rounded.DriveFileMove
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.FactCheck
 import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material.icons.rounded.Leaderboard
 import androidx.compose.material.icons.rounded.Search
@@ -73,6 +74,7 @@ import com.example.data.model.MonthSpec
 import com.example.data.model.MonthlyAuditSummary
 import com.example.data.model.YearMonths
 import com.example.ui.components.CigaretteSalesRankingCard
+import com.example.ui.components.RemainingCigarettesShareCard
 import com.example.ui.theme.AmberDeep
 import com.example.ui.theme.AmberGold
 import com.example.ui.theme.EmeraldDeep
@@ -84,6 +86,7 @@ private enum class InventoryViewMode {
     CARDS,
     TABLE,
     CHART,
+    REMAINING,
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -148,7 +151,8 @@ fun CigaretteInventoryTab(
             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            // Summary Header Card (compact in CHART mode so entire chart fits on one screen)
+            val isCompactHeader = viewMode == InventoryViewMode.CHART || viewMode == InventoryViewMode.REMAINING
+            // Summary Header Card (compact in CHART/REMAINING modes so entire view fits on one screen)
             item {
                 Surface(
                     color = MaterialTheme.colorScheme.surface,
@@ -159,11 +163,11 @@ fun CigaretteInventoryTab(
                     Column(
                         modifier = Modifier.padding(
                             horizontal = 14.dp,
-                            vertical = if (viewMode == InventoryViewMode.CHART) 8.dp else 14.dp,
+                            vertical = if (isCompactHeader) 8.dp else 14.dp,
                         ),
-                        verticalArrangement = Arrangement.spacedBy(if (viewMode == InventoryViewMode.CHART) 4.dp else 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(if (isCompactHeader) 4.dp else 10.dp),
                     ) {
-                        if (viewMode != InventoryViewMode.CHART) {
+                        if (!isCompactHeader) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -383,7 +387,7 @@ fun CigaretteInventoryTab(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            if (viewMode != InventoryViewMode.CHART) {
+                            if (!isCompactHeader) {
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     FilterChip(
                                         selected = !onlyNonEmpty,
@@ -436,7 +440,10 @@ fun CigaretteInventoryTab(
                                     )
                                 }
                             }
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                            ) {
                                 FilterChip(
                                     selected = viewMode == InventoryViewMode.CARDS,
                                     onClick = { viewMode = InventoryViewMode.CARDS },
@@ -456,6 +463,13 @@ fun CigaretteInventoryTab(
                                     leadingIcon = { Icon(Icons.Rounded.Leaderboard, null, Modifier.size(16.dp)) },
                                     modifier = Modifier.testTag("cigarette_chart_tab_chip"),
                                 )
+                                FilterChip(
+                                    selected = viewMode == InventoryViewMode.REMAINING,
+                                    onClick = { viewMode = InventoryViewMode.REMAINING },
+                                    label = { Text("ماوە") },
+                                    leadingIcon = { Icon(Icons.Rounded.FactCheck, null, Modifier.size(16.dp)) },
+                                    modifier = Modifier.testTag("cigarette_remaining_tab_chip"),
+                                )
                             }
                         }
                     }
@@ -463,6 +477,15 @@ fun CigaretteInventoryTab(
             }
 
             when (viewMode) {
+                InventoryViewMode.REMAINING -> {
+                    item {
+                        RemainingCigarettesShareCard(
+                            activeMonth = activeMonth,
+                            cigarettes = items,
+                            onItemClick = { editingRow = it },
+                        )
+                    }
+                }
                 InventoryViewMode.CHART -> {
                     item {
                         CigaretteSalesRankingCard(

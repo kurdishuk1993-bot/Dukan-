@@ -16,8 +16,8 @@ android {
     applicationId = "com.aistudio.applet.ceaebv"
     minSdk = 24
     targetSdk = 36
-    versionCode = 13
-    versionName = "2.2"
+    versionCode = 16
+    versionName = "2.5"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

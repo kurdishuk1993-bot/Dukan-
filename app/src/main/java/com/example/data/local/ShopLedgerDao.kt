@@ -9,8 +9,20 @@ import com.example.data.model.InitialExcelSeed
 import com.example.data.model.RecycleBinSummary
 import kotlinx.coroutines.flow.Flow
 
+data class MonthlySalesAggregate(
+    val ledgerId: String,
+    val cashTotal: Double,
+    val cardTotal: Double,
+)
+
 @Dao
 interface ShopLedgerDao {
+    @Query(
+        "SELECT ledgerId, COALESCE(SUM(cash), 0.0) AS cashTotal, COALESCE(SUM(card), 0.0) AS cardTotal " +
+            "FROM day_records GROUP BY ledgerId"
+    )
+    fun observeMonthlySalesTotals(): Flow<List<MonthlySalesAggregate>>
+
     @Query("SELECT activeLedgerId FROM app_state WHERE id = 1 LIMIT 1")
     fun observeActiveLedgerId(): Flow<String?>
 

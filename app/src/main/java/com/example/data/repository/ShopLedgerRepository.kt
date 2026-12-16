@@ -22,6 +22,9 @@ import com.example.data.model.LedgerConfig
 import com.example.data.model.MonthSpec
 import com.example.data.model.RecycleBinSummary
 import com.example.data.model.YearMonths
+import com.example.data.model.YearlyMonthSalesPoint
+import com.example.util.CsvImportResult
+import com.example.util.LedgerCsvCodec
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -61,6 +64,19 @@ class ShopLedgerRepository(
 
     fun observeRecycleBinEntries(): Flow<List<RecycleBinSummary>> =
         dao.observeRecycleBinEntries()
+
+    fun observeYearlySalesBreakdown(): Flow<List<YearlyMonthSalesPoint>> =
+        dao.observeMonthlySalesTotals().map { rows ->
+            val byLedgerId = rows.associateBy { it.ledgerId }
+            YearMonths.ALL.map { month ->
+                val agg = byLedgerId[month.ledgerId]
+                YearlyMonthSalesPoint(
+                    month = month,
+                    cashSales = agg?.cashTotal ?: 0.0,
+                    cardSales = agg?.cardTotal ?: 0.0,
+                )
+            }
+        }
 
     suspend fun ensureInitialized(): Result<Unit> = withContext(Dispatchers.IO) {
         try {
@@ -114,6 +130,74 @@ class ShopLedgerRepository(
             }
             dao.upsertAppState(AppStateEntity(activeLedgerId = month.ledgerId))
             Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun importLedgerFromCsv(
+        rawCsv: String,
+        fallbackLedgerId: String,
+    ): Result<CsvImportResult> = withContext(Dispatchers.IO) {
+        try {
+            val fallbackMonth = YearMonths.byLedgerId(fallbackLedgerId)
+            val parsed = LedgerCsvCodec.parseLedgerCsv(rawCsv, fallbackMonth).getOrElse { err ->
+                return@withContext Result.failure(err)
+            }
+            val targetMonth = parsed.month
+            val existingConfig = dao.getConfigOnce(targetMonth.ledgerId)
+            if (existingConfig != null) {
+                archiveMonthSnapshotToRecycleBin(targetMonth)
+            } else {
+                seedMonthDatabase(month = targetMonth, clearExisting = false)
+            }
+
+            val existingByOrder = dao.getDaysForLedgerOnce(targetMonth.ledgerId)
+                .map { it.toDomain() }
+                .associateBy { it.dayOrder }
+                .toMutableMap()
+
+            parsed.days.forEach { day ->
+                existingByOrder[day.dayOrder] = day
+            }
+            val mergedDays = existingByOrder.values
+                .sortedBy { it.dayOrder }
+                .map { DayRecordEntity.fromDomain(it) }
+            dao.upsertDays(mergedDays)
+
+            if (parsed.inferredInitialCash != null) {
+                dao.updateInitialCash(
+                    initialCash = parsed.inferredInitialCash.coerceIn(-100_000_000.0, 1_000_000_000.0),
+                    ledgerId = targetMonth.ledgerId,
+                )
+            }
+
+            val latestRecorded = parsed.days.lastOrNull { r ->
+                r.cash != 0.0 ||
+                    r.card != 0.0 ||
+                    r.ded1 != 0.0 ||
+                    r.ded2 != 0.0 ||
+                    r.ded3 != 0.0 ||
+                    r.addition != 0.0 ||
+                    r.rec1.isNotBlank() ||
+                    r.rec2.isNotBlank() ||
+                    r.rec3.isNotBlank() ||
+                    r.notes.isNotBlank()
+            } ?: parsed.days.first()
+
+            dao.updateSelectedDay(latestRecorded.day, targetMonth.ledgerId)
+            dao.upsertAppState(AppStateEntity(activeLedgerId = targetMonth.ledgerId))
+
+            Result.success(
+                CsvImportResult(
+                    month = targetMonth,
+                    importedRowCount = parsed.days.size,
+                    recordedDayCount = parsed.recordedDayCount,
+                    inferredInitialCash = parsed.inferredInitialCash,
+                )
+            )
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

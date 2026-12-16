@@ -16,6 +16,7 @@ import com.example.data.model.MonthSpec
 import com.example.data.model.MonthlyAuditSummary
 import com.example.data.model.RecycleBinSummary
 import com.example.data.model.YearMonths
+import com.example.data.model.YearlyMonthSalesPoint
 import com.example.data.repository.ShopLedgerRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -140,6 +141,18 @@ class ShopLedgerViewModel(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000L),
             initialValue = emptyList(),
+        )
+
+    val yearlySales: StateFlow<List<YearlyMonthSalesPoint>> = repository.observeYearlySalesBreakdown()
+        .catch { error ->
+            if (error is CancellationException) throw error
+            Log.w(TAG, "Error observing yearly sales", error)
+            emit(YearMonths.ALL.map { YearlyMonthSalesPoint(it, 0.0, 0.0) })
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000L),
+            initialValue = YearMonths.ALL.map { YearlyMonthSalesPoint(it, 0.0, 0.0) },
         )
 
     private fun currentLedgerId(): String {
@@ -273,6 +286,23 @@ class ShopLedgerViewModel(
             repository.updateFixedExpense(expense)
                 .onSuccess { if (showToast) _statusMessage.value = "خەرجی جێگیر نوێکرایەوە" }
                 .onFailure { _statusMessage.value = "هەڵە لە پاشەکەوتکردنی خەرجی" }
+        }
+    }
+
+    fun importLedgerFromCsv(rawCsv: String) {
+        if (_isBusy.value) return
+        val fallbackLedgerId = currentLedgerId()
+        viewModelScope.launch {
+            _isBusy.value = true
+            repository.importLedgerFromCsv(rawCsv = rawCsv, fallbackLedgerId = fallbackLedgerId)
+                .onSuccess { res ->
+                    _statusMessage.value =
+                        "${res.recordedDayCount} ڕۆژی تۆمارکراوی ${res.month.shortLabel} لە CSV پاشەکەوت کران"
+                }
+                .onFailure { err ->
+                    _statusMessage.value = err.localizedMessage ?: "هەڵە لە خوێندنەوەی فایلی CSV"
+                }
+            _isBusy.value = false
         }
     }
 

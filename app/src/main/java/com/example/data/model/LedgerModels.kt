@@ -151,6 +151,15 @@ data class MonthlyAuditSummary(
         get() = totalCombinedSales + totalAdditions
 }
 
+data class YearlyMonthSalesPoint(
+    val month: MonthSpec,
+    val cashSales: Double,
+    val cardSales: Double,
+) {
+    val totalSales: Double
+        get() = cashSales + cardSales
+}
+
 data class RecycleBinSummary(
     val id: String,
     val scopeType: String,
