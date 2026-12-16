@@ -81,7 +81,7 @@ fun MonthlyRevenueBreakdownCard(
     }
 
     val totalMonthSales = summary.totalCombinedSales
-    val totalMonthInflow = summary.initialCash + summary.totalCombinedSales + summary.totalAdditions
+    val totalMonthInflow = summary.monthTotalInflow
     val cigSales = summary.totalCigSales
     val otherSales = summary.otherSales
 
@@ -242,7 +242,7 @@ fun MonthlyRevenueBreakdownCard(
                     )
 
                     Text(
-                        text = "کۆی هەموو پارەی ناو دەست (لەگەڵ قاسەی سەرەتا و زیادکردن): ${formatNumber(totalMonthInflow)}",
+                        text = "کۆی پارەی ئەم مانگە (بێ باڵانسی سەرەتا): ${formatNumber(totalMonthInflow)}",
                         style = MaterialTheme.typography.labelSmall,
                         color = Color(0xFFBFDBFE),
                     )

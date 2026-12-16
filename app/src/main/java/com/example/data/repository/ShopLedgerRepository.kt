@@ -82,7 +82,7 @@ class ShopLedgerRepository(
 
     private suspend fun applyDecemberCsvImportOnce() {
         val sp = prefs ?: return
-        if (sp.getBoolean(KEY_IMPORTED_DEC_CSV_V7_4, false)) return
+        if (sp.getBoolean(KEY_IMPORTED_DEC_CSV_V7_6, false)) return
 
         val decMonth = YearMonths.byLedgerId(InitialExcelSeed.LEDGER_ID)
         val existingConfig = dao.getConfigOnce(decMonth.ledgerId)
@@ -99,7 +99,7 @@ class ShopLedgerRepository(
             dao.updateInitialCash(InitialExcelSeed.INITIAL_CASH, decMonth.ledgerId)
             dao.updateSelectedDay(InitialExcelSeed.INITIAL_SELECTED_DAY, decMonth.ledgerId)
         }
-        sp.edit().putBoolean(KEY_IMPORTED_DEC_CSV_V7_4, true).apply()
+        sp.edit().putBoolean(KEY_IMPORTED_DEC_CSV_V7_6, true).apply()
     }
 
     suspend fun selectMonth(ledgerId: String): Result<Unit> = withContext(Dispatchers.IO) {
@@ -107,6 +107,10 @@ class ShopLedgerRepository(
             val month = YearMonths.byLedgerId(ledgerId)
             if (dao.getConfigOnce(month.ledgerId) == null) {
                 seedMonthDatabase(month = month, clearExisting = false)
+            }
+            val prevMonth = YearMonths.previousMonth(month)
+            if (dao.getConfigOnce(prevMonth.ledgerId) != null) {
+                carryOverAllRemainingCigarettesInternal(prevMonth)
             }
             dao.upsertAppState(AppStateEntity(activeLedgerId = month.ledgerId))
             Result.success(Unit)
@@ -330,38 +334,162 @@ class ShopLedgerRepository(
     suspend fun saveCigaretteWithBatches(
         item: CigaretteItem,
         batches: List<CigaretteBatch>,
-    ): Result<Unit> = try {
-        val ledgerId = item.ledgerId.ifBlank { InitialExcelSeed.LEDGER_ID }
-        val safeItemId = item.id.ifBlank {
-            String.format(Locale.US, "%s_cig_%02d", ledgerId, item.sortOrder)
-        }
-        val normalizedBatches = batches.mapIndexed { idx, batch ->
-            val order = idx + 1
-            batch.copy(
-                id = batch.id.ifBlank { "${safeItemId}_b_${UUID.randomUUID().toString().take(8)}" },
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            val ledgerId = item.ledgerId.ifBlank { InitialExcelSeed.LEDGER_ID }
+            val safeItemId = item.id.ifBlank {
+                String.format(Locale.US, "%s_cig_%02d", ledgerId, item.sortOrder)
+            }
+            var nextManualOrder = 1
+            val normalizedBatches = batches.map { batch ->
+                val isCarryover = batch.id.endsWith(CARRYOVER_SUFFIX)
+                val order = if (isCarryover) 0 else nextManualOrder++
+                batch.copy(
+                    id = batch.id.ifBlank { "${safeItemId}_b_${UUID.randomUUID().toString().take(8)}" },
+                    ledgerId = ledgerId,
+                    cigaretteId = safeItemId,
+                    sortOrder = order,
+                    label = batch.label.trim().ifBlank { "هێنراو $order" },
+                )
+            }
+            val q1 = normalizedBatches.getOrNull(0)?.quantity ?: 0.0
+            val q2 = normalizedBatches.drop(1).sumOf { it.quantity }
+            val updatedItem = item.copy(
+                id = safeItemId,
                 ledgerId = ledgerId,
-                cigaretteId = safeItemId,
-                sortOrder = order,
-                label = batch.label.trim().ifBlank { "هێنراو $order" },
+                q1 = q1,
+                q2 = q2,
             )
+            dao.saveCigaretteWithBatches(
+                item = CigaretteItemEntity.fromDomain(updatedItem),
+                batches = normalizedBatches.map { CigaretteBatchEntity.fromDomain(it) },
+            )
+            syncCarryOverItemToNextMonth(updatedItem)
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
         }
-        val q1 = normalizedBatches.getOrNull(0)?.quantity ?: 0.0
-        val q2 = normalizedBatches.drop(1).sumOf { it.quantity }
-        val updatedItem = item.copy(
-            id = safeItemId,
-            ledgerId = ledgerId,
+    }
+
+    suspend fun carryOverAllRemainingCigarettes(sourceLedgerId: String): Result<Int> = withContext(Dispatchers.IO) {
+        try {
+            val sourceMonth = YearMonths.byLedgerId(sourceLedgerId)
+            val count = carryOverAllRemainingCigarettesInternal(sourceMonth)
+            Result.success(count)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    private suspend fun carryOverAllRemainingCigarettesInternal(sourceMonth: MonthSpec): Int {
+        val sourceItems = dao.getCigarettesForLedgerOnce(sourceMonth.ledgerId).map { it.toDomain() }
+        if (sourceItems.isEmpty()) return 0
+        var carriedCount = 0
+        val nextMonth = YearMonths.nextMonth(sourceMonth)
+        val hasAnyRemaining = sourceItems.any { it.rem > 0.0 }
+        val nextMonthExists = dao.getConfigOnce(nextMonth.ledgerId) != null
+        if (!hasAnyRemaining && !nextMonthExists) return 0
+
+        if (!nextMonthExists) {
+            seedMonthDatabase(month = nextMonth, clearExisting = false)
+        }
+        val targetItems = dao.getCigarettesForLedgerOnce(nextMonth.ledgerId).map { it.toDomain() }.toMutableList()
+        for (source in sourceItems) {
+            val didCarry = applyCarryOverForSingleItem(sourceMonth, nextMonth, source, targetItems)
+            if (didCarry) carriedCount++
+        }
+        return carriedCount
+    }
+
+    private suspend fun syncCarryOverItemToNextMonth(sourceItem: CigaretteItem) {
+        val sourceMonth = YearMonths.byLedgerId(sourceItem.ledgerId)
+        val nextMonth = YearMonths.nextMonth(sourceMonth)
+        val nextMonthExists = dao.getConfigOnce(nextMonth.ledgerId) != null
+        if (sourceItem.rem <= 0.0 && !nextMonthExists) return
+
+        if (!nextMonthExists) {
+            seedMonthDatabase(month = nextMonth, clearExisting = false)
+        }
+        val targetItems = dao.getCigarettesForLedgerOnce(nextMonth.ledgerId).map { it.toDomain() }.toMutableList()
+        applyCarryOverForSingleItem(sourceMonth, nextMonth, sourceItem, targetItems)
+    }
+
+    private suspend fun applyCarryOverForSingleItem(
+        sourceMonth: MonthSpec,
+        nextMonth: MonthSpec,
+        sourceItem: CigaretteItem,
+        targetItems: MutableList<CigaretteItem>,
+    ): Boolean {
+        val normalizedSourceName = sourceItem.name.trim().lowercase(Locale.US)
+        val existingTarget = targetItems.firstOrNull { it.sortOrder == sourceItem.sortOrder }
+            ?: if (normalizedSourceName.isNotBlank()) {
+                targetItems.firstOrNull { it.name.trim().lowercase(Locale.US) == normalizedSourceName }
+            } else null
+
+        val targetId = existingTarget?.id
+            ?: String.format(Locale.US, "%s_cig_%02d", nextMonth.ledgerId, sourceItem.sortOrder)
+        val carryoverBatchId = "${targetId}${CARRYOVER_SUFFIX}"
+
+        val existingBatches = if (existingTarget != null) {
+            dao.getBatchesForCigaretteOnce(targetId).map { it.toDomain() }
+        } else {
+            emptyList()
+        }
+        val hadCarryover = existingBatches.any { it.id == carryoverBatchId }
+        val manualBatches = existingBatches
+            .filter { it.id != carryoverBatchId }
+            .sortedBy { it.sortOrder }
+            .mapIndexed { idx, batch -> batch.copy(sortOrder = idx + 1) }
+
+        if (sourceItem.rem <= 0.0 && !hadCarryover) {
+            return false
+        }
+
+        val targetItemBase = existingTarget ?: CigaretteItem(
+            id = targetId,
+            ledgerId = nextMonth.ledgerId,
+            sortOrder = sourceItem.sortOrder,
+            name = sourceItem.name,
+            cost = sourceItem.cost,
+            sell = sourceItem.sell,
+        )
+
+        val mergedBatches = if (sourceItem.rem > 0.0) {
+            val carryoverBatch = CigaretteBatch(
+                id = carryoverBatchId,
+                ledgerId = nextMonth.ledgerId,
+                cigaretteId = targetId,
+                sortOrder = 0,
+                label = "ماوەی ${sourceMonth.shortLabel}",
+                quantity = sourceItem.rem,
+                note = "گواستراوەتەوە لە ${sourceMonth.shortLabel}",
+            )
+            listOf(carryoverBatch) + manualBatches
+        } else {
+            manualBatches
+        }
+
+        val q1 = mergedBatches.getOrNull(0)?.quantity ?: 0.0
+        val q2 = mergedBatches.drop(1).sumOf { it.quantity }
+        val updatedTarget = targetItemBase.copy(
+            name = targetItemBase.name.ifBlank { sourceItem.name },
+            cost = if (targetItemBase.cost > 0.0) targetItemBase.cost else sourceItem.cost,
+            sell = if (targetItemBase.sell > 0.0) targetItemBase.sell else sourceItem.sell,
             q1 = q1,
             q2 = q2,
         )
         dao.saveCigaretteWithBatches(
-            item = CigaretteItemEntity.fromDomain(updatedItem),
-            batches = normalizedBatches.map { CigaretteBatchEntity.fromDomain(it) },
+            item = CigaretteItemEntity.fromDomain(updatedTarget),
+            batches = mergedBatches.map { CigaretteBatchEntity.fromDomain(it) },
         )
-        Result.success(Unit)
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        Result.failure(e)
+        if (existingTarget == null) {
+            targetItems.add(updatedTarget)
+        }
+        return sourceItem.rem > 0.0
     }
 
     suspend fun addBroughtBatchToCigarette(
@@ -444,7 +572,8 @@ class ShopLedgerRepository(
 
     private companion object {
         const val PREFS_NAME = "hisabati_prefs"
-        const val KEY_IMPORTED_DEC_CSV_V7_4 = "imported_dec_csv_v7_4"
+        const val KEY_IMPORTED_DEC_CSV_V7_6 = "imported_dec_csv_v7_6"
+        const val CARRYOVER_SUFFIX = "_carryover"
         const val SCOPE_ALL_YEAR = "ALL_YEAR"
         const val SCOPE_MONTH = "MONTH"
         const val MAX_RECYCLE_BIN_ENTRIES = 10

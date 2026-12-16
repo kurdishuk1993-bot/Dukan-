@@ -28,6 +28,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.DriveFileMove
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.ExpandMore
@@ -95,6 +96,7 @@ fun CigaretteInventoryTab(
     onSaveCigaretteWithBatches: (CigaretteItem, List<CigaretteBatch>) -> Unit,
     onAddBroughtBatch: (CigaretteItem, String, Double, String) -> Unit,
     onAddNewCigarette: (String, Double, Double, Double, String, String) -> Unit,
+    onCarryOverToNextMonth: () -> Unit = {},
 ) {
     var searchQuery by remember { mutableStateOf("") }
     var onlyNonEmpty by remember { mutableStateOf(false) }
@@ -111,6 +113,8 @@ fun CigaretteInventoryTab(
     val totalBroughtAll = remember(items) { items.sumOf { it.totalBrought } }
     val totalSoldAll = remember(items) { items.sumOf { it.sold } }
     val totalRemainingAll = remember(items) { items.sumOf { it.item.rem } }
+    val remainingItemCount = remember(items) { items.count { it.item.rem > 0.0 } }
+    val nextMonth = remember(activeMonth) { YearMonths.nextMonth(activeMonth) }
     val totalRemainingSellVal = remember(items) { items.sumOf { it.remainingSellValue } }
     val topSeller = remember(items) {
         items.filter { it.sold > 0.0 }.maxByOrNull { it.sold }
@@ -260,6 +264,40 @@ fun CigaretteInventoryTab(
                                         monthMenuExpanded = false
                                         onSelectMonth(month)
                                     },
+                                )
+                            }
+
+                            // Automatic + one-tap remaining stock carryover to next month
+                            FilledTonalButton(
+                                onClick = onCarryOverToNextMonth,
+                                enabled = remainingItemCount > 0,
+                                colors = ButtonDefaults.filledTonalButtonColors(
+                                    containerColor = EmeraldDeep.copy(alpha = 0.12f),
+                                    contentColor = EmeraldDeep,
+                                ),
+                                shape = RoundedCornerShape(12.dp),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .testTag("carry_over_cigarettes_button"),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.DriveFileMove,
+                                    contentDescription = "گواستنەوەی ماوەی جگەرە",
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Spacer(modifier = Modifier.size(8.dp))
+                                Text(
+                                    text = if (remainingItemCount > 0) {
+                                        "گواستنەوەی ماوە ($remainingItemCount جۆر) بۆ ${nextMonth.shortLabel}"
+                                    } else {
+                                        "ماوەی جگەرە خۆکار دەچێتە ${nextMonth.shortLabel}"
+                                    },
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
 

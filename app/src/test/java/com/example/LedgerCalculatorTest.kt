@@ -27,18 +27,20 @@ class LedgerCalculatorTest {
         )
 
         assertEquals(5760.0, summary.initialCash, 0.001)
-        assertEquals(29720.0, summary.totalCashSales, 0.001)
-        assertEquals(17341.0, summary.totalCardSales, 0.001)
-        assertEquals(47061.0, summary.totalCombinedSales, 0.001)
+        assertEquals(31540.0, summary.totalCashSales, 0.001)
+        assertEquals(20160.0, summary.totalCardSales, 0.001)
+        assertEquals(51700.0, summary.totalCombinedSales, 0.001)
         assertEquals(58013.5, summary.totalCigSales, 0.001)
         assertEquals(13632.0, summary.totalCigCost, 0.001)
         assertEquals(44381.5, summary.cigProfit, 0.001)
-        assertEquals(-10952.5, summary.otherSales, 0.001)
+        assertEquals(-6313.5, summary.otherSales, 0.001)
         assertEquals(0.0, summary.totalAdditions, 0.001)
         assertEquals(3720.0, summary.totalFixedDeductions, 0.001)
-        assertEquals(24370.0, summary.totalDailyDeductions, 0.001)
-        assertEquals(11110.0, summary.netRemainingCash, 0.001)
-        assertEquals(7390.0, summary.afterFixedCash, 0.001)
+        assertEquals(30970.0, summary.totalDailyDeductions, 0.001)
+        assertEquals(6330.0, summary.netRemainingCash, 0.001)
+        assertEquals(2610.0, summary.afterFixedCash, 0.001)
+        assertEquals(570.0, summary.monthCashBeforeFixed, 0.001)
+        assertEquals(-3150.0, summary.monthCashAfterFixed, 0.001)
 
         val dec07 = series.first { it.record.day == "07-Dec" }
         assertEquals(1820.0, dec07.record.cash, 0.001)
@@ -49,9 +51,16 @@ class LedgerCalculatorTest {
 
         val dec14 = series.first { it.record.day == "14-Dec" }
         assertEquals(1420.0, dec14.record.cash, 0.001)
-        assertEquals(0.0, dec14.record.card, 0.001)
+        assertEquals(1324.0, dec14.record.card, 0.001)
         assertEquals(840.0, dec14.totalDeduction, 0.001)
         assertEquals(11110.0, dec14.remainingCash, 0.001)
+
+        val dec15 = series.first { it.record.day == "15-Dec" }
+        assertEquals(1820.0, dec15.record.cash, 0.001)
+        assertEquals(1495.0, dec15.record.card, 0.001)
+        assertEquals(3315.0, dec15.combinedSales, 0.001)
+        assertEquals(6600.0, dec15.totalDeduction, 0.001)
+        assertEquals(6330.0, dec15.remainingCash, 0.001)
     }
 
     @Test

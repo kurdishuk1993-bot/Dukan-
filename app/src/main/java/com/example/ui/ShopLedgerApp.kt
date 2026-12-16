@@ -487,12 +487,14 @@ private fun MainLedgerRoot(
                                             },
                                             onAddBroughtBatch = viewModel::addBroughtBatch,
                                             onAddNewCigarette = viewModel::addNewCigaretteRow,
+                                            onCarryOverToNextMonth = viewModel::carryOverRemainingCigarettes,
                                         )
 
                                         LedgerTab.ANALYTICS -> AnalyticsTab(
                                             activeMonth = state.activeMonth,
                                             cigarettes = state.cigarettes,
                                             summary = state.summary,
+                                            expenses = state.expenses,
                                             isDarkTheme = isDarkTheme,
                                         )
 
@@ -503,6 +505,7 @@ private fun MainLedgerRoot(
                                             summary = state.summary,
                                             onSaveExpense = { exp -> viewModel.saveFixedExpense(exp, showToast = false) },
                                             onOpenAnalytics = { currentTab = LedgerTab.ANALYTICS },
+                                            isDarkTheme = isDarkTheme,
                                         )
                                     }
                                 }

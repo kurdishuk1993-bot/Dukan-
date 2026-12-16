@@ -3,6 +3,7 @@ package com.example.ui.screens
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,8 +20,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
-import androidx.compose.material.icons.rounded.DonutLarge
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -42,18 +41,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.model.ComputedCigaretteRow
 import com.example.data.model.FixedExpense
 import com.example.data.model.MonthSpec
 import com.example.data.model.MonthlyAuditSummary
-import com.example.ui.components.CigaretteSalesRankingCard
 import com.example.ui.theme.AmberGold
 import com.example.ui.theme.EmeraldDeep
-import com.example.ui.theme.IndigoAccent
 import com.example.ui.theme.NavyDeep
 import com.example.ui.theme.RoseAlert
-import com.example.ui.theme.RoseBurgundy
 import com.example.util.formatEditableNumber
 import com.example.util.formatNumber
 import com.example.util.parseDecimalInput
@@ -63,85 +60,99 @@ import kotlinx.coroutines.delay
 fun SummaryExpensesTab(
     activeMonth: MonthSpec,
     expenses: List<FixedExpense>,
-    cigarettes: List<ComputedCigaretteRow>,
+    @Suppress("UNUSED_PARAMETER") cigarettes: List<ComputedCigaretteRow>,
     summary: MonthlyAuditSummary,
     onSaveExpense: (FixedExpense) -> Unit,
-    onOpenAnalytics: () -> Unit = {},
+    @Suppress("UNUSED_PARAMETER") onOpenAnalytics: () -> Unit = {},
+    isDarkTheme: Boolean = isSystemInDarkTheme(),
 ) {
     var editingExpense by remember { mutableStateOf<FixedExpense?>(null) }
 
+    val netProfit = summary.totalCombinedSales - summary.totalCigCost - summary.totalFixedDeductions
+    val accentEmerald = if (isDarkTheme) Color(0xFF34D399) else EmeraldDeep
+    val accentRose = if (isDarkTheme) Color(0xFFFDA4AF) else RoseAlert
+
     Box(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .testTag("summary_expenses_tab_screen"),
         contentAlignment = Alignment.TopCenter,
     ) {
         LazyColumn(
             modifier = Modifier
-                .widthIn(max = 840.dp)
+                .widthIn(max = 640.dp)
                 .fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            // Prominent shortcut to dedicated شیکاری tab
+            // 1. One Simple Monthly Result Card
             item {
                 Surface(
                     color = NavyDeep,
-                    shape = RoundedCornerShape(18.dp),
-                    border = BorderStroke(1.dp, AmberGold.copy(alpha = 0.45f)),
+                    shape = RoundedCornerShape(22.dp),
+                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable(onClick = onOpenAnalytics)
-                        .testTag("open_analytics_shortcut_card"),
+                        .testTag("net_profit_after_fixed_card"),
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 14.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
+                    Column(
+                        modifier = Modifier.padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
+                        Text(
+                            text = "پوختەی ${activeMonth.shortLabel}",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = AmberGold,
+                        )
+
+                        SimpleDarkRow(
+                            label = "کۆی فرۆش (کاش + کارت)",
+                            value = formatNumber(summary.totalCombinedSales),
+                            valueColor = Color.White,
+                        )
+                        SimpleDarkRow(
+                            label = "تێچووی جگەرە",
+                            value = "− ${formatNumber(summary.totalCigCost)}",
+                            valueColor = Color(0xFFFDE68A),
+                        )
+                        SimpleDarkRow(
+                            label = "خەرجییە جێگیرەکان",
+                            value = "− ${formatNumber(summary.totalFixedDeductions)}",
+                            valueColor = Color(0xFFFDA4AF),
+                        )
+
+                        HorizontalDivider(color = Color.White.copy(alpha = 0.16f))
+
                         Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            modifier = Modifier.weight(1f),
                         ) {
-                            Surface(
-                                color = AmberGold.copy(alpha = 0.18f),
-                                shape = RoundedCornerShape(12.dp),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.DonutLarge,
-                                    contentDescription = null,
-                                    tint = AmberGold,
-                                    modifier = Modifier
-                                        .padding(8.dp)
-                                        .size(22.dp),
-                                )
-                            }
-                            Column {
-                                Text(
-                                    text = "شیکاری کڕینی جگەرە و فرۆش",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = Color.White,
-                                )
-                                Text(
-                                    text = "بەشی تایبەتی «شیکاری» بکەرەوە بۆ بینینی ڕێژەی جگەرە و شتەکانی تر",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = Color(0xFFBFDBFE),
-                                )
-                            }
+                            Text(
+                                text = "ماوەی سافی",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = Color.White,
+                            )
+                            Text(
+                                text = formatNumber(netProfit),
+                                style = MaterialTheme.typography.headlineMedium,
+                                fontWeight = FontWeight.Black,
+                                color = if (netProfit < 0.0) Color(0xFFFDA4AF) else Color(0xFF34D399),
+                            )
                         }
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowForwardIos,
-                            contentDescription = "کردنەوەی بەشی شیکاری",
-                            tint = AmberGold,
-                            modifier = Modifier.size(16.dp),
+
+                        Text(
+                            text = "کاش: ${formatNumber(summary.totalCashSales)}  •  کارت: ${formatNumber(summary.totalCardSales)}",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = Color(0xFFBFDBFE),
                         )
                     }
                 }
             }
 
-            // Fixed Deductions Section
+            // 2. Simple Fixed Expenses List (Tap to edit)
             item {
                 Surface(
                     color = MaterialTheme.colorScheme.surface,
@@ -149,30 +160,31 @@ fun SummaryExpensesTab(
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Column {
+                    Column(modifier = Modifier.padding(vertical = 6.dp)) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.45f))
-                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                                .padding(horizontal = 16.dp, vertical = 10.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                text = "خشتەی لێبڕینی جێگیر و خەرجییەکان",
+                                text = "خەرجییە جێگیرەکان",
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = MaterialTheme.colorScheme.onErrorContainer,
                             )
                             Text(
-                                text = activeMonth.shortLabel,
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = RoseAlert,
+                                text = formatNumber(summary.totalFixedDeductions),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Black,
+                                color = accentRose,
                             )
                         }
 
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
                         expenses.forEachIndexed { idx, exp ->
+                            val isActive = exp.amount > 0.0
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -182,30 +194,26 @@ fun SummaryExpensesTab(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                ) {
-                                    Text(
-                                        text = "${idx + 1}.",
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                    Text(
-                                        text = exp.type,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = FontWeight.Bold,
-                                    )
-                                }
+                                Text(
+                                    text = exp.type,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = if (isActive) FontWeight.Bold else FontWeight.Normal,
+                                    color = if (isActive) MaterialTheme.colorScheme.onSurface
+                                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f),
+                                )
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
                                     Text(
                                         text = formatNumber(exp.amount),
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        color = RoseAlert,
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        fontWeight = if (isActive) FontWeight.ExtraBold else FontWeight.Medium,
+                                        color = if (isActive) accentRose
+                                        else MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                     Icon(
                                         imageVector = Icons.Rounded.Edit,
@@ -219,132 +227,66 @@ fun SummaryExpensesTab(
                                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                             }
                         }
-
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .background(RoseBurgundy)
-                                .padding(horizontal = 16.dp, vertical = 12.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                text = "کۆی لێبڕینی جێگیر:",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = Color.White,
-                            )
-                            Text(
-                                text = formatNumber(summary.totalFixedDeductions),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Black,
-                                color = Color(0xFFFECDD3),
-                            )
-                        }
                     }
                 }
             }
 
-            // 12-Row Monthly Audit Card
+            // 3. Simple Cash Drawer Card
             item {
                 Surface(
                     color = MaterialTheme.colorScheme.surface,
                     shape = RoundedCornerShape(20.dp),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("simple_cash_drawer_card"),
                 ) {
-                    Column {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Text(
+                            text = "کاشی ئەم مانگە",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.ExtraBold,
+                        )
+
+                        SimpleLightRow("کاشی فرۆشراو", "+ ${formatNumber(summary.totalCashSales)}", accentEmerald)
+                        if (summary.totalAdditions != 0.0) {
+                            SimpleLightRow("زیادکردن", "+ ${formatNumber(summary.totalAdditions)}", accentEmerald)
+                        }
+                        SimpleLightRow("لێبڕینی ڕۆژانە", "− ${formatNumber(summary.totalDailyDeductions)}", accentRose)
+                        SimpleLightRow("خەرجییە جێگیرەکان", "− ${formatNumber(summary.totalFixedDeductions)}", accentRose)
+
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f))
-                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                            modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                text = "پوختەی حساباتی کۆتایی ${activeMonth.shortLabel}",
-                                style = MaterialTheme.typography.titleSmall,
+                                text = "کاشی ماوە",
+                                style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer,
                             )
-                            Surface(
-                                color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.16f),
-                                shape = RoundedCornerShape(999.dp),
-                            ) {
-                                Text(
-                                    text = "حساباتی کاش",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = EmeraldDeep,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                )
-                            }
+                            Text(
+                                text = formatNumber(summary.monthCashAfterFixed),
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Black,
+                                color = if (summary.monthCashAfterFixed < 0.0) accentRose else accentEmerald,
+                            )
                         }
 
-                        AuditRow("١. پارەی کاشی پێشوو (باڵانسی سەرەتا)", formatNumber(summary.initialCash))
-                        AuditRow("٢. کۆی فرۆشی کاش لە ${activeMonth.shortLabel}", formatNumber(summary.totalCashSales), EmeraldDeep)
-                        AuditRow("٣. کۆی فرۆشی کارت لە ${activeMonth.shortLabel}", formatNumber(summary.totalCardSales), IndigoAccent)
-                        AuditRow(
-                            "٤. کۆی گشتی پارەی فرۆشراوی مانگ (کاش + کارت)",
-                            formatNumber(summary.totalCombinedSales),
-                            EmeraldDeep,
-                            highlight = true,
-                        )
-                        AuditRow("٥. کۆی پارەی فرۆشراوی جگەرە (نرخی دوکان)", formatNumber(summary.totalCigSales))
-                        AuditRow("٦. کۆی نرخی ئەسڵی جگەرەی فرۆشراو (تێچوو)", formatNumber(summary.totalCigCost), RoseAlert)
-                        AuditRow(
-                            "٧. قازانجی سافی جگەرە",
-                            formatNumber(summary.cigProfit),
-                            EmeraldDeep,
-                            highlight = true,
-                        )
-                        AuditRow("٨. کۆی پارەی فرۆشی کاڵاکانی تر (کۆی فرۆش - جگەرە)", formatNumber(summary.otherSales))
-                        AuditRow("٩. زیادکردنی دەرەکی بۆ قاسە", formatNumber(summary.totalAdditions), EmeraldDeep)
-                        AuditRow("١٠. کۆی لێبڕینی جێگیر و خەرجییەکانی مانگ", formatNumber(summary.totalFixedDeductions), RoseAlert)
-                        AuditRow("١١. کۆی لێبڕینی ڕۆژانە (ستوونی لێبڕین)", formatNumber(summary.totalDailyDeductions), RoseAlert)
-
-                        // Row 12: Net Cash Remaining
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .background(Color(0xFF0F172A))
-                                .padding(horizontal = 16.dp, vertical = 16.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "١٢. کۆی پارەی گشتی ماوە (تەنها کاش، دوای لێبڕینەکان)",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = AmberGold,
-                                )
-                                Spacer(modifier = Modifier.height(3.dp))
-                                Text(
-                                    text = "دوای لێبڕینی جێگیر (${formatNumber(summary.totalFixedDeductions)}): ${formatNumber(summary.afterFixedCash)}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF6EE7B7),
-                                )
-                            }
+                        if (summary.initialCash != 0.0) {
                             Text(
-                                text = formatNumber(summary.netRemainingCash),
-                                style = MaterialTheme.typography.headlineSmall,
-                                fontWeight = FontWeight.Black,
-                                color = Color(0xFF34D399),
+                                text = "پارەی سەرەتای مانگ (تێکەڵ نەکراوە): ${formatNumber(summary.initialCash)}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     }
                 }
-            }
-
-            // Ranked Cigarette Sales Chart for the active month
-            item {
-                CigaretteSalesRankingCard(
-                    cigarettes = cigarettes,
-                    activeMonth = activeMonth,
-                )
             }
 
             item { Spacer(modifier = Modifier.height(16.dp)) }
@@ -377,11 +319,11 @@ fun SummaryExpensesTab(
             onDismissRequest = closeAndFlush,
             title = {
                 Column {
-                    Text(text = "دەستکاری خەرجی جێگیر", fontWeight = FontWeight.ExtraBold)
+                    Text(text = "دەستکاری خەرجی", fontWeight = FontWeight.ExtraBold)
                     Text(
-                        text = "خودکارانە پاشەکەوت دەبێت ✓",
+                        text = "خۆکار پاشەکەوت دەبێت ✓",
                         style = MaterialTheme.typography.labelSmall,
-                        color = EmeraldDeep,
+                        color = accentEmerald,
                         fontWeight = FontWeight.Bold,
                     )
                 }
@@ -391,7 +333,7 @@ fun SummaryExpensesTab(
                     OutlinedTextField(
                         value = typeText,
                         onValueChange = { typeText = it },
-                        label = { Text("جۆری خەرجی") },
+                        label = { Text("ناو") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -415,35 +357,51 @@ fun SummaryExpensesTab(
 }
 
 @Composable
-private fun AuditRow(
+private fun SimpleDarkRow(
     label: String,
     value: String,
-    valueColor: Color = Color.Unspecified,
-    highlight: Boolean = false,
+    valueColor: Color,
 ) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(
-                if (highlight) MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.35f)
-                else Color.Transparent
-            )
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = label,
             style = MaterialTheme.typography.bodyMedium,
-            fontWeight = if (highlight) FontWeight.ExtraBold else FontWeight.SemiBold,
-            modifier = Modifier.weight(1f),
+            color = Color(0xFFE2E8F0),
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = valueColor,
+        )
+    }
+}
+
+@Composable
+private fun SimpleLightRow(
+    label: String,
+    value: String,
+    valueColor: Color = Color.Unspecified,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(
             text = value,
             style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Black,
+            fontWeight = FontWeight.Bold,
             color = if (valueColor == Color.Unspecified) MaterialTheme.colorScheme.onSurface else valueColor,
         )
     }
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 }

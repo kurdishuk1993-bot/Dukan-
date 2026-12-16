@@ -249,6 +249,25 @@ class ShopLedgerViewModel(
         }
     }
 
+    fun carryOverRemainingCigarettes() {
+        val ledgerId = currentLedgerId()
+        val sourceMonth = YearMonths.byLedgerId(ledgerId)
+        val nextMonth = YearMonths.nextMonth(sourceMonth)
+        viewModelScope.launch {
+            repository.carryOverAllRemainingCigarettes(ledgerId)
+                .onSuccess { count ->
+                    _statusMessage.value = if (count > 0) {
+                        "$count جۆر جگەرەی ماوە گواسترایەوە بۆ ${nextMonth.shortLabel}"
+                    } else {
+                        "هیچ جگەرەیەکی ماوە نییە بۆ گواستنەوە"
+                    }
+                }
+                .onFailure {
+                    _statusMessage.value = "هەڵە لە گواستنەوەی ماوەی جگەرە"
+                }
+        }
+    }
+
     fun saveFixedExpense(expense: FixedExpense, showToast: Boolean = false) {
         viewModelScope.launch {
             repository.updateFixedExpense(expense)
